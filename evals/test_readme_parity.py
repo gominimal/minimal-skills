@@ -30,7 +30,7 @@ description: fixture only
 Install with the shell installer (Linux x86_64/aarch64, macOS Apple Silicon):
 
 ```shell
-curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/stable | sh
+curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/stable/skill | sh
 ```
 
 For the nightly channel, replace `stable` with `nightly`. Verify with
@@ -109,6 +109,9 @@ EXPECTED_COMMANDS = [
     "min init",
     "min session activate --attach",
 ]
+EXPECTED_SKILL_COMMANDS = [readme_parity.SKILL_INSTALLER, *EXPECTED_COMMANDS[1:]]
+README_GH = README_PARITY.replace("go.minimal.dev/stable | sh", "go.minimal.dev/stable/gh | sh")
+REAL_SKILL = Path(readme_parity.DEFAULT_SKILL_PATH)
 
 
 class ReadmeCommandsTests(unittest.TestCase):
@@ -134,7 +137,7 @@ class ReadmeCommandsTests(unittest.TestCase):
 
 class SkillCommandsTests(unittest.TestCase):
     def test_skill_commands_ordered(self):
-        self.assertEqual(readme_parity.skill_commands(SKILL_TEXT), EXPECTED_COMMANDS)
+        self.assertEqual(readme_parity.skill_commands(SKILL_TEXT), EXPECTED_SKILL_COMMANDS)
 
     def test_missing_onboard_command_raises(self):
         broken = SKILL_TEXT.replace("`min init`", "min init")
@@ -168,8 +171,56 @@ class CompareTests(unittest.TestCase):
         self.assertFalse(any(d.startswith("command 3:") for d in diffs))
 
 
+class OriginSegmentTests(unittest.TestCase):
+    """INA-028 and INA-029 of spec 03 in gominimal/webapp."""
+
+    def test_parity_ignores_the_origin_segment(self):
+        skill = readme_parity.skill_commands(SKILL_TEXT)
+        for readme_text in (README_PARITY, README_GH):
+            readme = readme_parity.readme_commands(readme_text)
+            self.assertEqual(readme_parity.compare(readme, skill), [])
+        # Only one segment after the channel is an origin; the channel still counts.
+        nightly = readme_parity.readme_commands(
+            README_NIGHTLY.replace("/nightly | sh", "/nightly/gh | sh")
+        )
+        self.assertTrue(readme_parity.compare(nightly, skill)[0].startswith("command 1:"))
+        go = "https://go.minimal.dev"
+        cases = [
+            (f"curl -fsSL {go}/stable/gh | sh", f"curl -fsSL {go}/stable | sh"),
+            (f"curl -fsSL {go}/stable/skill/ | sh", f"curl -fsSL {go}/stable | sh"),
+            (f"curl -fsSL {go}/stable/gh", f"curl -fsSL {go}/stable"),
+            (f"curl -fsSL {go}/stable | sh", f"curl -fsSL {go}/stable | sh"),
+            (f"curl -fsSL {go}/install.sh | sh", f"curl -fsSL {go}/install.sh | sh"),
+            ("curl -fsSL https://example.com/stable/gh | sh",) * 2,
+            ("min init", "min init"),
+        ]
+        for command, expected in cases:
+            self.assertEqual(readme_parity.without_origin(command), expected, command)
+
+    def test_skill_uses_the_skill_origin(self):
+        real = readme_parity.skill_commands(REAL_SKILL.read_text())
+        self.assertEqual(real[0], readme_parity.SKILL_INSTALLER)
+        self.assertIn("https://go.minimal.dev/stable/skill", readme_parity.SKILL_INSTALLER)
+        self.assertIn('--proto "=https" --tlsv1.2', readme_parity.SKILL_INSTALLER)
+        self.assertIsNone(readme_parity.skill_origin_problem(real[0]))
+        wrong = [
+            'curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/stable | sh',
+            'curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/stable/gh | sh',
+            'curl --proto "=https" -fsSL https://go.minimal.dev/stable/skill | sh',
+            "curl -fsSL https://go.minimal.dev/stable/skill | sh",
+            'curl --proto "=https" --tlsv1.2 -fsSL http://go.minimal.dev/stable/skill | sh',
+        ]
+        for command in wrong:
+            self.assertIsNotNone(readme_parity.skill_origin_problem(command), command)
+            skill_text = SKILL_TEXT.replace(readme_parity.SKILL_INSTALLER, command)
+            code, out, _ = MainTests._run_main_with(README_PARITY, skill_text)
+            self.assertEqual(code, 1, command)
+            self.assertIn("skill origin", out)
+
+
 class MainTests(unittest.TestCase):
-    def _run_main(self, readme_text: str, skill_text: str = SKILL_TEXT) -> tuple[int, str, str]:
+    @staticmethod
+    def _run_main_with(readme_text: str, skill_text: str) -> tuple[int, str, str]:
         with tempfile.TemporaryDirectory() as tmp:
             readme_path = Path(tmp) / "README.md"
             skill_path = Path(tmp) / "SKILL.md"
@@ -181,6 +232,14 @@ class MainTests(unittest.TestCase):
                     ["--readme-file", str(readme_path), "--skill", str(skill_path)]
                 )
             return code, stdout.getvalue(), stderr.getvalue()
+
+    def _run_main(self, readme_text: str, skill_text: str = SKILL_TEXT) -> tuple[int, str, str]:
+        return self._run_main_with(readme_text, skill_text)
+
+    def test_readme_with_the_gh_origin_exits_zero(self):
+        code, out, _ = self._run_main(README_GH)
+        self.assertEqual(code, 0)
+        self.assertIn("agree", out)
 
     def test_parity_exits_zero(self):
         code, out, _ = self._run_main(README_PARITY)
