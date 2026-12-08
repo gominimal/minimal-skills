@@ -5,8 +5,8 @@ repo = "https://github.com/gominimal/pkgs"
 branch = "main"
 locked_commit = "c8dfa64af2fcf9db92ae4cdf338ef0f25345cb78"
 
-[defaults]
+[defaults.task]
 state_key = "dev"
 
-[session] # min session attach
+[defaults.session] # min session attach
 packages = ["base", "vim", "git"]
