@@ -93,9 +93,10 @@ jobs:
       - name: Install claude CLI
         run: npm install -g @anthropic-ai/claude-code
       - name: Install Minimal (${{ matrix.channel }} channel)
-        # Verbatim installer from the published install guide, with the
-        # channel substituted into the go.minimal.dev path.
-        run: curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/${{ matrix.channel }} | sh
+        # The installer from the published install guide, with the channel
+        # substituted into the go.minimal.dev path and the `ci` origin after
+        # it, so these installs are counted apart from installs by people.
+        run: curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/${{ matrix.channel }}/ci | sh
       - name: Ensure min is on PATH
         # The installer's bin prefix is ${MINIMAL_BIN:-$HOME/.local/bin}.
         run: |
