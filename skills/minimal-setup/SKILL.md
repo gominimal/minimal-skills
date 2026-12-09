@@ -18,11 +18,12 @@ of guessing flags.
 Install with the shell installer (Linux x86_64/aarch64, macOS Apple Silicon):
 
 ```shell
-curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/stable | sh
+curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/stable/skill | sh
 ```
 
 For the nightly channel, replace `stable` with `nightly` in the
-`go.minimal.dev` URL; pass `--version <version>` to the installer for a
+`go.minimal.dev` URL and keep the `/skill` after it, which only marks where
+the command came from; pass `--version <version>` to the installer for a
 specific release. Verify with `min --version`. Upgrade by re-running the same
 command. If the user runs the legacy `minimal` CLI (pre v0.5.0), have them
 re-install with the command above; the installer migrates the old CLI.
