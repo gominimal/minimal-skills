@@ -5,7 +5,7 @@ repo = "https://github.com/gominimal/pkgs"
 branch = "main"
 locked_commit = "c8dfa64af2fcf9db92ae4cdf338ef0f25345cb78"
 
-[defaults.task]
+[defaults]
 state_key = "dev"
 
 [defaults.session] # min session attach
