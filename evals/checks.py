@@ -41,9 +41,10 @@ _HOST_INSTALLER_RE = re.compile(
     rf"|\bcargo\b{_OPTS}\s+install\b",
     re.IGNORECASE,
 )
-# Host verbs of the 0.8 `min` CLI (`min --help`) that the in-sandbox helper
-# lacks. The helper also has add, package search, check, task run, package
-# build, materialize and net expose, so those are left out. `box`, `host` and
+# The pattern lists the host verbs of the 0.8 `min` CLI (see `min --help`)
+# that the in-sandbox helper lacks. The helper also has add, package search,
+# check, task run, package build, materialize and net expose, so the pattern
+# leaves those out. `box`, `host` and
 # `type` read as plain English after "min" ("a min box is ..."), so they
 # count only with a subcommand or a flag after them. Any `mip` invocation is
 # host-only, including option-only forms like `mip --help` and absolute ones

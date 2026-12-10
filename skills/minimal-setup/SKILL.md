@@ -8,7 +8,7 @@ description: Use when the user wants to install or upgrade Minimal, sign in with
 These skills describe Minimal 0.8. On a 0.7 install, read
 https://minimal.dev/docs/0.7 instead.
 
-Minimal runs each project's work in a box: an isolated Linux environment
+Minimal runs each project's work in a box, an isolated Linux environment
 built from the project's `minimal.toml`. Every session and every task is a
 box. `min` is the host CLI. `mip` is the package and build CLI, and it exists
 on Linux only, so a macOS user has no `mip`:
@@ -30,8 +30,9 @@ line before it, and `unstable` and `nightly` hold development builds. Swap
 the channel segment of the `go.minimal.dev` URL to pick another channel, and
 keep the `/skill` after it, which only marks where the command was copied
 from. Pass `--version <version>` to the installer for a specific release.
-Check the install with `min --version` in a new shell. Requirements per
-platform: https://minimal.dev/docs/start/install
+Check the install with `min --version` in a new shell. The install page
+lists the requirements for each platform:
+https://minimal.dev/docs/start/install
 
 Upgrade by running the same command again. An upgrade stops the daemon,
 which ends every running box, so the installer asks first;
@@ -50,11 +51,11 @@ the script, and `--undo` removes it all.
 Once a day, `min` asks update.minimal.dev whether its channel has a newer
 release, and the first short command at a terminal (`min ls`, not bare `min`)
 discloses this on stderr. The check never writes to stdout or changes an exit
-code. `MINIMAL_TELEMETRY=0`, `DO_NOT_TRACK`, `CI`, `OTEL_SDK_DISABLED=true` or
-`[telemetry] enabled = false` in `config.toml` turns it off, and
-`min update-check --dry-run` prints the request and the switch that stops it:
-https://minimal.dev/docs/reference/telemetry
-`min update` is unrelated: it re-pins the project's upstream and is not a
+code. Any of `MINIMAL_TELEMETRY=0`, `DO_NOT_TRACK`, `CI`,
+`OTEL_SDK_DISABLED=true` or `[telemetry] enabled = false` in `config.toml`
+turns it off. `min update-check --dry-run` prints the request and the switch
+that stops it: https://minimal.dev/docs/reference/telemetry
+`min update` is unrelated. It re-pins the project's upstream and is not a
 self-update.
 
 ## Onboard a project
@@ -74,7 +75,7 @@ self-update.
 GitHub access and secrets need a VM-backed host: macOS, or Linux where
 `/dev/kvm` opens for the user. A box started before `min auth login` has no
 GitHub token, so remove it and start a new one. The box hands the sign-in to
-`git` over HTTPS only, so an SSH `origin` fails. Walkthrough:
+`git` over HTTPS only, so an SSH `origin` fails. For a walkthrough, see
 https://minimal.dev/docs/start/getting-started
 
 To share the setup, run `min init` in the repository root. It detects the
@@ -96,11 +97,11 @@ The box gets a copy of the project at `/workbench`. A directory that is not a
 version control root and has no `minimal.toml` gets the question
 `Upload all files from this directory?`, and the default No starts the box
 with an empty workspace. `min` does not read `.gitignore`, so a `.env` file in
-the project reaches the box. A linked Git worktree's `.git` file is left out
-of the upload, so the box holds the files but no repository. Use a regular
-clone when the box must commit.
+the project reaches the box. `min` leaves a linked Git worktree's `.git` file
+out of the upload, so the box holds the files but no repository. Use a
+regular clone when the box must commit.
 
-A missing `minimal.toml` does not block a start: the box gets a default
+A missing `minimal.toml` does not block a start. The box gets a default
 `minimal.toml` in its own workspace, and the host checkout stays as it was.
 
 ## Providers on Linux
@@ -119,7 +120,7 @@ subcommand.
 
 Without `--provider`, `min` reads `MIN_PROVIDER`, then the top-level
 `provider` key of `config.toml`, then checks `/dev/kvm`. macOS has no choice
-to make: minvmd is the only backend there.
+to make, because minvmd is the only backend there.
 
 Each provider keeps its own boxes. `min ls` lists only the chosen provider's
 boxes, so pass the same `--provider` to `ls`, `box rm` and the other verbs
@@ -166,7 +167,7 @@ vanished. For reaching the host or a peer box, use minimal-networking.
 
 ## Scripting and CI
 
-- Off a terminal, `min` asks nothing: `--no-input` is implied, and a choice
+- Off a terminal, `min` asks nothing. It implies `--no-input`, and a choice
   that needs an answer fails with the candidates or a ready-to-paste rule.
   Bare `min` off a terminal starts nothing and exits 0, so start boxes with
   `min session start --detach`. Without `--detach` and a terminal, it exits 2.
@@ -180,11 +181,10 @@ vanished. For reaching the host or a peer box, use minimal-networking.
   [vars]
   allow = ["MY_APP_*", "RUST_LOG"]   # exact names or globs
   ```
-- Project lifecycle hooks are arbitrated by the same file's `[hooks]`
-  section, keyed on the project root. An undecided project fails a headless
-  start with the stanza to paste. Hooks from the user's own loadouts need no
-  entry. `--no-hooks` is recorded on the box, so later attaches skip hooks
-  too.
+- The same file's `[hooks]` section, keyed on the project root, arbitrates
+  project lifecycle hooks. An undecided project fails a headless start with
+  the stanza to paste. Hooks from the user's own loadouts need no entry.
+  `min` records `--no-hooks` on the box, so later attaches skip hooks too.
 
   ```toml
   [hooks]
@@ -206,17 +206,18 @@ vanished. For reaching the host or a peer box, use minimal-networking.
   daemon running each client races to start one, and the losers fail with
   `Failed to ensure the minimald daemon is running`, while the winner's box is
   healthy. Warm the daemon with one `min ls`, then parallelize.
-- Read box state with `min ls -o json` or `min session list --json`: one JSON
-  array with an object per box, carrying `id`, `name`, `state` (`running`,
-  `stopped`, `exited`) and `project`. A failure under `-o json` writes one
-  `min/v1/error` object on stderr with a `code` to branch on. The table is
-  for people and its layout can change. Set `MINIMAL_TELEMETRY=0` in scripts
-  anyway (`CI` already stops the update check).
+- Read box state with `min ls -o json` or `min session list --json`. Each
+  prints one JSON array with an object per box, carrying `id`, `name`,
+  `state` (`running`, `stopped`, `exited`) and `project`. A failure under
+  `-o json` writes one `min/v1/error` object on stderr with a `code` to
+  branch on. The table is for people and its layout can change. Set
+  `MINIMAL_TELEMETRY=0` in scripts anyway (`CI` already stops the update
+  check).
 - Commits made in a box stay there until the host pulls them. In the host
   checkout, run `git pull min://<box>` (or `git fetch min://<box>` to merge
   nothing). `git push min://<box>` sends host commits into the box. The
-  `git-remote-min` helper that serves `min://` URLs is installed with `min`
-  on the host.
+  `git-remote-min` helper, which serves `min://` URLs, comes with `min` on
+  the host.
 
 ## Inside a box
 
@@ -233,7 +234,8 @@ gives the agent in the box the minimal-sandbox skill and its hooks. Store
 the Claude token on the host with `min secret set claude-code-oauth-token`
 and name the services in the entry's `network.uses`, rather than inheriting
 a token every process in the box can read. Ask the user before putting any
-credential into a box. Recipe: https://minimal.dev/docs/how-to/run-an-agent
+credential into a box. The recipe is at
+https://minimal.dev/docs/how-to/run-an-agent
 
 ## Loadouts
 

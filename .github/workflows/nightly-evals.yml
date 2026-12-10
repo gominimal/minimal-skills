@@ -82,8 +82,8 @@ jobs:
       max-parallel: 1
       # The skills teach Minimal 0.8. A new release line ships on the
       # preview channel first, while stable keeps the previous line (0.7),
-      # so preview is the channel that carries 0.8. nightly is the next
-      # line, as an early warning.
+      # so preview is the channel that carries 0.8. The nightly channel
+      # carries the next line and gives an early warning.
       matrix:
         channel: [preview, nightly]
     steps:
@@ -129,7 +129,7 @@ jobs:
       - name: Teardown Minimal (best effort)
         # Remove every box of every project, then stop the hosts. A box in
         # `min box list --all --json` may have a null id, so fall back to its
-        # name. `min host stop` exits 0 for a host that is not running; the
+        # name. `min host stop` exits 0 for a host that is not running. The
         # host names are the first hosts of the local and local-minvmd
         # providers, plus any host a box reported. The same verbs are in the
         # min reference on main, so this holds on the nightly binary too.

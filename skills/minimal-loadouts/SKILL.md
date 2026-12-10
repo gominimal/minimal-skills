@@ -40,14 +40,14 @@ https://minimal.dev/docs/reference/loadouts
   and creates the directory. `write_default = false` under `[loadouts]` stops
   that.
 - `min` reads loadouts once, on the host, when the box is created. An edit
-  does not change an existing box: `min box rm --force <box>` and start a new
-  one. `min box spec <entry>` previews the composed result.
+  does not change an existing box. Remove it with `min box rm --force <box>`
+  and start a new one. `min box spec <entry>` previews the composed result.
 - Sessions are `open` by default and take loadouts. Tasks are `sealed` by
   default and take none. `loadout_mode` on the entry changes that.
   `--loadout` on a sealed box is an error.
-- `min loadout list` (alias `ls`) shows every loadout in both layouts. A
-  loadout that fails to load is reported on stderr and the command exits
-  non-zero, with the valid loadouts still listed.
+- `min loadout list` (alias `ls`) shows every loadout in both layouts. It
+  reports a loadout that fails to load on stderr and exits non-zero, and it
+  still lists the valid loadouts.
 
 ## Authoring
 
@@ -88,16 +88,17 @@ Directives that prevent the common failures:
   "~/dotfiles/nvim"`) copies its contents recursively into `dest`, skipping
   `.git`, `node_modules`, and similar, with a 100 MiB cap. A missing source
   is dropped with a warning, so opportunistic dotfile patches are safe.
-- `packages` names are checked at start: an unknown one stops it with `no
-  such package: <name>`. One newer than the `[upstream]` pin needs `min update`.
+- `min` checks `packages` names at start, and an unknown one stops the start
+  with `no such package: <name>`. One newer than the `[upstream]` pin needs
+  `min update`.
 - `[network]` takes only `uses`, `egress.allow_dns_hosts`, and
   `egress.allow_subnets` (see the how-to).
 - `[[lifecycle_hooks]]` run. Each script is a table
   (`{ type = "inline", value = "..." }` or `{ type = "external", value =
   "./hooks/on-activate.sh" }`), never a bare string, with an optional
   `timeout` in seconds (default 60, cap 300). The transitions are
-  `on_activate`, `on_attach`, `on_detach`, and `on_destroy`; `on_failure` is
-  refused. An external path resolves under `$LOADOUT_ROOT`, which is
+  `on_activate`, `on_attach`, `on_detach`, and `on_destroy`. `min` refuses
+  `on_failure`. An external path resolves under `$LOADOUT_ROOT`, which is
   `<config>/minimal/loadouts/<name>/` in both layouts (beside `<name>.toml`,
   or the directory holding `loadout.toml`). That directory must be real, not
   a symlink: a symlinked one fails the start. A project declares the same
@@ -110,7 +111,7 @@ Directives that prevent the common failures:
   (https://minimal.dev/docs/reference/user-policy): an undecided project
   prompts, and with `--no-input` or no terminal fails the start with the
   stanza to paste. A loadout needs no allow-list entry. `--no-hooks` skips
-  every hook from both origins and is recorded on the box, so it holds for
+  every hook from both origins. `min` records it on the box, so it holds for
   the later attach, detach, and end of the box too.
 
   ```toml
@@ -137,8 +138,8 @@ it in with `dest = ".bashrc"`. A `.bashrc` that sets its own `DEBUG` trap
 has a caveat; see the reference above. Setting `SHELL` in `[env_vars]` to
 one of bash, sh, zsh, fish, or nu (with its package in the loadout) changes
 which shell attach opens: `SHELL = "/usr/bin/fish"` plus `packages =
-["fish"]` lands you in fish, which reads its own patched `config.fish`. The
-shell is chosen once per box, so a change needs a new box. Env-only
+["fish"]` lands you in fish, which reads its own patched `config.fish`.
+`min` chooses the shell once per box, so a change needs a new box. Env-only
 settings can also go in `[env_vars]`: `PS1` replaces the stock prompt, and a
 once-only banner ships as a `PROMPT_COMMAND` payload that unsets itself.
 

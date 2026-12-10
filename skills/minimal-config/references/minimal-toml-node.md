@@ -17,7 +17,7 @@ build_packages = ["railway"]     # Extra build-time tool on top of the stack.
 state_key = "dev"                # Every box of the project shares one /state.
 
 [sessions.default]
-packages = ["base", "git", "nano"]  # The session that `min session start` starts.
+packages = ["base", "git", "nano"]  # `min session start` starts this session.
 
 [tasks.dev]
 exec = "pnpm run dev"            # Bare names resolve to /bin/pnpm in the box.

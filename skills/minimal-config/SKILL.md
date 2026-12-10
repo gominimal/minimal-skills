@@ -52,9 +52,9 @@ These are conventions and the traps that most often break a config:
   load.
 - **Interactive work is a session entry.** A task that sets
   `interactive = true` fails to load with exit code 3. Declare a shell or a
-  TUI as `[sessions.<name>]`, started with `min session start <name>`. A
-  session entry may set `exec` or `bash` to run that command on its terminal
-  in place of the login shell.
+  TUI as `[sessions.<name>]`, and start it with `min session start <name>`.
+  A session entry may set `exec` or `bash` to run that command on its
+  terminal in place of the login shell.
 - **Write the 0.8 table names.** Project-wide session settings go in
   `[defaults.session]`, and one session's settings in `[sessions.<name>]`.
   Variables go in `env_vars`. `min` still reads `[session]`, `vars`,
@@ -78,7 +78,8 @@ These are conventions and the traps that most often break a config:
 - **Keep tokens out of `env_vars`.** The Box Spec stores an `env_vars` value
   as written, and every command in the box can read an inherited one. Name
   the token's service in `network.uses`, or declare it in a `secrets` table
-  under an entry or `[defaults]`. A top-level `[secrets]` table is ignored.
+  under an entry or `[defaults]`. `min` ignores a top-level `[secrets]`
+  table.
 - **Read an unknown-field warning as a nesting error first.** The
   `help: do you need to update to a newer version of minimal?` line appended
   to it is a blanket suffix; upgrading usually fixes nothing. Check the key's
@@ -110,7 +111,7 @@ judgement call the schema cannot make for you:
 `min add` writes some of these instead of by hand: `--box` writes
 `[defaults.session]`, `--build` and `--runtime` write `[stack]`, and
 `--task <name>` writes an existing task. Whichever way it is written, it
-belongs in the committed config, not installed ad hoc: a package that exists
+belongs in the committed config, not installed ad hoc. A package that exists
 only in your box works for you and fails for everyone else.
 
 ## Out of scope
