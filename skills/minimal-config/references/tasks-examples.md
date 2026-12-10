@@ -45,7 +45,7 @@ env_vars.TEST_SHARD = { inherit = true }  # From the shell that runs
                                          # in user_policy.toml first. See the
                                          # user-policy page. `min session run`
                                          # resolves the same declaration in
-                                         # the DAEMON's environment instead,
+                                         # the daemon's environment instead,
                                          # so it cannot carry a client-shell
                                          # value; see minimal-setup.
 patches.dir."~/.cache/test-fixtures" = "read-only"   # Host dir, read-only.

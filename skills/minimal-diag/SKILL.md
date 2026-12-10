@@ -23,8 +23,8 @@ exist inside a sandbox; from a session, have the user run it on the host
 
 - `--output <path>` (or `-o`): write the bundle to a specific path instead.
 - `--no-guest`: skip contacting daemons and collect host-side state only.
-  Always pass this when the VM or daemon is wedged, so collection cannot
-  hang on it.
+  Pass this when the VM or daemon is wedged, so collection cannot hang on
+  it.
 - `--guest-timeout-secs <N>`: bound each provider's daemon-bundle download
   (default 60).
 - `--log-tail-bytes <N>`: capture more of each log file, counted from the
@@ -33,11 +33,11 @@ exist inside a sandbox; from a session, have the user run it on the host
   written to disk first either way, so a failed upload never costs the
   collection.
 
-## Always safe to run
+## Safe to run on a broken install
 
 `min bug` works even when no daemon is running and never starts one, and it
-changes no session, VM or config state. From 0.7.4 its only writes outside
-the bundle are the daily update check's, in the state directory:
+changes no session, VM or config state. Its only writes outside the bundle
+are the daily update check's, in the state directory:
 `update-check.json`, and `update-check.lock`, which exists only while a check
 runs. `MINIMAL_TELEMETRY=0` prevents both. Run it on any broken install; a
 failed collector becomes an entry in the bundle's `manifest.json`, not a
@@ -61,7 +61,7 @@ min bug --upload --context "min up hangs at 'booting' and never returns"
 ```
 
 The bundle is written to disk first, so a failed upload never costs the
-collection. On success it prints (verified on 0.7.0-rc2):
+collection. On success it prints:
 
 ```
 Report:  https://agents.minimal.farm/diag/<id>
@@ -86,7 +86,7 @@ min diag upload minimal-diag-20260913T175713Z.tar.zst --context "..."
 name; either spelling works. Full command reference:
 https://minimal.dev/docs/reference/cli-min
 
-### Always write `--context`
+### Write a `--context`
 
 The agent that reads the bundle is told what is in it and nothing about what
 you were trying to do. One sentence saying the command you ran, what you
@@ -118,9 +118,9 @@ Minimal dev team.
 
 ## Out of scope
 
-Do not root-cause the failure yourself from this skill. Collect the bundle
-and, if the user wants a verdict, upload it. The portal's agent reads the
-bundle against Minimal's own source, which you cannot do from here. For
+Collect the bundle and, if the user wants a verdict, upload it. The portal's
+agent reads the bundle against Minimal's own source, which you cannot do from
+here, so leave the root cause to it. For
 deeper setup and session troubleshooting, use the minimal-setup skill.
 A session name that does not resolve, or a port that is not published, is
 networking configuration, not a bug to bundle: use the minimal-networking

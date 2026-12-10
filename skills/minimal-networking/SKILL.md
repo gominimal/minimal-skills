@@ -5,9 +5,8 @@ description: Use when previewing a dev server running inside a Minimal session, 
 
 # Minimal session networking
 
-Every flag and command here is documented; read the reference instead of
-guessing. Verified on 2026-10-14 against min 0.7.0-rc2 and re-checked on
-2026-11-27 against min 0.7.4 (macOS arm64).
+Every flag and command here is documented. Read the reference instead of
+guessing.
 
 | Activity | Reference |
 |---|---|
@@ -54,14 +53,14 @@ Choose by what the user already has:
   Astro). `--dynamic-ingress allow
   --dynamic-range <lo-hi>` lets the session publish later: `min net expose
   <port>` inside it, or any listener inside the range is published on its
-  own. Both worked on macOS in the 0.7.0 verification, although the cli-min
-  page says a VM-backed host refuses `allow` and `ask`; trust the running
-  `min` over that sentence. The proxy route reaches an `own_ip` session only on
-  a published port (`<name>.min.internal:<ext>`); any other port answers
+  own. Both work on macOS, although the cli-min page says a VM-backed host
+  refuses `allow` and `ask`. Trust the running `min` over that sentence. The
+  proxy route reaches an `own_ip` session only on a published port
+  (`<name>.min.internal:<ext>`), and any other port answers
   `the box has not published this port`.
 
-On macOS, do not tell a user to open `http://127.0.0.1:<port>` on the host
-unless that port was forwarded with `min net forward`; a port published with
+On macOS, `http://127.0.0.1:<port>` on the host reaches a session port only
+when that port was forwarded with `min net forward`. A port published with
 `--ingress` or dynamic ingress is on the session's `ADDRESS` shown by `min ls`.
 Every macOS session has its own namespace, so a bare session port is not on the
 host.
@@ -93,10 +92,10 @@ host.
   egress rules say. The proxy route (`-x http://<proxy>`) works too for
   `host_ip` peers and published `own_ip` ports.
 - From an `own_ip` session on macOS, `host.min.internal` and the host-side
-  proxy did not answer in the 0.7.0 verification, even with `--allow-subnets
-  0.0.0.0/0`; the internet and other `own_ip` sessions did, subject to its
-  rules. Reach a host service from a `host_ip` session, or reach into the
-  `own_ip` session from the host with `min net forward` instead.
+  proxy do not answer, even with `--allow-subnets 0.0.0.0/0`. The internet and
+  other `own_ip` sessions answer, subject to the session's rules. Reach a
+  host service from a `host_ip` session, or reach into the `own_ip` session
+  from the host with `min net forward` instead.
 
 ## Names and sharp edges
 
@@ -107,8 +106,8 @@ host.
 - `min finalize-install` is the one root step. `--show` lists what the machine
   is missing and runs nothing, `--show --script` prints the script, `--undo`
   removes it. Until it runs, names work only through the proxy.
-- Removed in 0.7.0: `min ssh-forward` (use `min net forward`), the daemon's
-  HTTPS reverse proxy and client certificates (`min login` issues none).
+- There is no `min ssh-forward`. Use `min net forward`. The daemon has no
+  HTTPS reverse proxy, and `min login` issues no client certificates.
 - No IPv6 path, single host only, everything binds loopback. For a public URL
   bring your own tunnel (cloudflared, ngrok) pointed at a published port.
-  Never tunnel the proxy port itself.
+  Do not tunnel the proxy port itself, which reaches every session by name.
