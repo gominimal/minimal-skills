@@ -25,8 +25,10 @@ For the nightly channel, replace `stable` with `nightly` in the
 `go.minimal.dev` URL and keep the `/skill` after it, which only marks where
 the command came from; pass `--version <version>` to the installer for a
 specific release. Check the install with `min --version`. Upgrade by running
-the same command again. These skills describe the stable channel (0.7.x).
-The nightly channel renames `[session]` and removes the session activate command.
+the same command again. If the user runs the legacy `minimal` CLI, older than
+0.5.0, have them install with the command above. The installer migrates the
+old CLI. These skills describe the stable channel (0.7.x). The nightly
+channel renames `[session]` and removes the session activate command.
 
 The installer never asks for root. The one step that needs it is
 `min finalize-install`, which runs every privileged item the machine still
@@ -35,10 +37,10 @@ resolve only through the proxy (minimal-networking). `--show` lists what is
 missing and runs nothing, `--show --script` prints the script, `--undo`
 removes it all. Details on the cli-min reference above.
 
-`min` checks once a day whether its channel has a newer release, sending the
-channel, version, OS, architecture, install method and a random install id
-to update.minimal.dev. The first short command (`min ls`, `stop`, `bug`, ...)
-run at a terminal prints a one-line notice on stderr saying so. It never
+From 0.7.4, `min` checks once a day whether its channel has a newer release,
+sending the channel, version, OS, architecture, install method and a random
+install id to update.minimal.dev. The first short command (`min ls`, `stop`,
+`bug`, ...) run at a terminal prints a one-line notice on stderr saying so. It never
 writes to stdout or changes an exit code. Turn it off with
 `MINIMAL_TELEMETRY=0`. `DO_NOT_TRACK`, `CI` and `OTEL_SDK_DISABLED=true` also
 stop it, as does `[telemetry] enabled = false` in
@@ -73,7 +75,7 @@ a default `minimal.toml`). `--loadout` is validated first, so an unknown
 loadout errors by name even there.
 
 A `minimal.toml` (or `.minimal`) that is a link leading outside the project,
-or a dangling one, is refused: activation fails with `it leads
+or a dangling one, is refused from 0.7.4: activation fails with `it leads
 outside its workspace through a link`. Replace a `minimal.toml` link with a
 regular file, or a `.minimal` link with a directory that holds
 `minimal.toml`. A relative link that stays inside the repository also works.
@@ -198,8 +200,12 @@ https://minimal.dev/docs/reference/sandbox-operations
   typed the command. `min task run` resolves the same declaration on the
   client and works. Carry secrets with `min task run` (task sandbox) or
   `[session.vars]` at activation, not with `min session run`.
-- Commits made in a session's workspace come back to the host checkout with
-  `git push min://<session>`, run from inside the session.
+- Commits made in a session's workspace stay there until the host fetches
+  them. In the host checkout, run `git remote add <remote> min://<session>`
+  once, then `git fetch <remote>`. The `git-remote-min` helper that serves
+  `min://` URLs is installed with `min` on the host and does not exist inside
+  a session. The sessions reference page says `git push min://<session>`.
+  The fetch is what works.
 
 ## Inside a session
 
@@ -209,10 +215,13 @@ limits, what survives where) belongs to the minimal-sandbox skill; hand off
 there. The in-sandbox helper is a different tool from the host `min` CLI:
 https://minimal.dev/docs/reference/sandbox-operations
 
-To run a coding agent like Claude Code inside a session, add its package to
-`[session] packages` and pass credentials with `[session.vars]` entries using
-`inherit = true` (e.g. `ANTHROPIC_API_KEY`); the minimal-config skill owns
-that schema.
+To run Claude Code inside a session, add the `claude` package to
+`[session] packages` (`min add --session claude` writes it). The `claude`
+package installs Claude Code together with the Minimal plugin, which gives
+the agent in the session the minimal-sandbox skill and its hooks. The
+`claude-code` package alone installs Claude Code without the plugin. Pass
+credentials with `[session.vars]` entries that use `inherit = true`, such as
+`ANTHROPIC_API_KEY`. The minimal-config skill owns that schema.
 
 ## Loadouts
 

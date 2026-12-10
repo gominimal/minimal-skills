@@ -41,9 +41,10 @@ These are conventions, not schema, and the reference does not state them:
   a CLI wrote it, and fix everything the check reports. The full `mip` CLI
   is Linux-only and does not exist on macOS installs; from inside a sandbox
   on any platform, the in-sandbox `min` helper has the equivalent check.
-- **Minimal has no profiles.** A `profile` key under `[defaults]` or a task
-  gets a warning and installs nothing. Move the profile's packages to the
-  task's `packages` or to `[stack]` build or runtime packages. A `profiles/` directory or a `--profiles` flag is stale.
+- **Minimal has no profiles.** A `profile` key, a `profiles/` directory and
+  a `--profiles` flag are stale. Move a profile's packages to where they are
+  used: a task's `packages`, `[session] packages` for a tool every session
+  needs, or the `[stack]` build or runtime packages.
 - **The build section is `[stack]`.** A file that says `[harness]` fails to
   load, and the error names the rename. Rename the table. Nothing else
   changes.

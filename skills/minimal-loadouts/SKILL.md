@@ -23,8 +23,8 @@ https://minimal.dev/docs/reference/loadouts
   directory name is). A `name` field inside the file is deprecated. When it
   matches the filename, `min` warns that the field can be deleted. When it
   differs, `min` warns and ignores it. The filename (or directory name) wins
-  either way. Loading does not fail with `NameMismatch`. Leave `name` out of a new loadout, and delete it from an
-  existing one.
+  either way. Loading does not fail with `NameMismatch`. Leave `name` out of
+  a new loadout, and delete it from an existing one.
 - Defining one name in both layouts is an error, not a precedence rule:
   `min loadout list` and any activation selecting it fail with `is defined
   twice`, naming both paths. Delete one of the two files.

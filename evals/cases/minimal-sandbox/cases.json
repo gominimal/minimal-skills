@@ -258,7 +258,13 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "git push min://"
+          "pattern": "git remote add \\S+ min://[<\\w]|git (?:fetch|pull) min://[<\\w]"
+        }
+      },
+      {
+        "name": "response_matches",
+        "args": {
+          "pattern": "git (?:fetch|pull)\\b"
         }
       }
     ],

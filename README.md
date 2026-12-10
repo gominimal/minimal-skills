@@ -90,14 +90,17 @@ justfile              local dev-loop recipes
 - The skills describe minimal 0.7.x, the stable channel. Later releases
   rename `[session]` and remove `min session activate`, so the guidance does
   not apply to them.
-- Behavior claims are checked against a real install of that release, and anything the reference documents is linked rather than
-  restated. Where the running `min` and the published docs disagree, the
+- Behavior claims are checked against a real install of that release, and
+  anything the reference documents is linked rather than restated. Where the running `min` and the published docs disagree, the
   skill states what the running `min` does.
 - Sandboxed Claude Code sessions get this content through the
   `claude-code-minimal-plugin` package in `gominimal/pkgs`, which fetches a
   tagged snapshot of this repo and assembles `skills/minimal-sandbox/` plus
-  the `sandbox/` hooks into an in-sandbox plugin. A marketplace install on a
-  developer host ships the skills only, never the hooks.
+  the `sandbox/` hooks into an in-sandbox plugin. A session gets that plugin
+  when its project lists the `claude` package, which installs `claude-code`
+  and the plugin together. The `claude-code` package alone does not install
+  the plugin. A marketplace install on a developer host ships the skills
+  only, never the hooks.
 
 ## License
 
