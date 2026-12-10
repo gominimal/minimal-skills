@@ -5,10 +5,11 @@ The drift canary exists to notice when a page the skills cite says something
 different. It previously hashed the whole HTTP response, which also covers
 Astro's per-build asset fingerprints (`_astro/HtmlDocument.<hash>.css`).
 Those rotate on every site deploy, so an unrelated deploy marked all nine
-tracked pages as drifted at once and the canary sat red for days — which is
-how a canary stops being read.
+tracked pages as drifted at once, and the canary stayed red for days. People
+stop reading a canary that stays red.
 
-Stdlib only: this runs in a job with no Python dependencies installed.
+It uses only the standard library, because it runs in a job with no Python
+dependencies installed.
 """
 from __future__ import annotations
 
@@ -23,15 +24,15 @@ import urllib.request
 
 TIMEOUT_S = 30
 # The canary's whole claim is "this specific page still says what the skill
-# says it says". Hashing anything else — a redirect target, a file: URL from a
-# stray argv — records another document's bytes under a minimal.dev key and the
-# canary goes on reporting green about a page it never read.
+# says it says". Hashing anything else, such as a redirect target or a file:
+# URL from a stray argv, records another document's bytes under a minimal.dev
+# key. The canary then keeps reporting green about a page it never read.
 ALLOWED_SCHEME = "https"
 ALLOWED_HOST = "minimal.dev"
-# A tracked reference page has real prose. Anything shorter means the
-# extraction broke (markup changed, error page, empty render) and a hash of
-# it would be a silent false negative — the canary would go quiet exactly
-# when it should shout.
+# A tracked reference page has real prose. Shorter text means the extraction
+# broke, for example because the markup changed, the site served an error
+# page, or the page rendered empty. A hash of that text would be a silent
+# false negative, and the canary would stay green when it should fail.
 MIN_TEXT_LEN = 500
 
 _MAIN_RE = re.compile(r"<main\b[^>]*>(.*?)</main>", re.S | re.I)
@@ -49,8 +50,8 @@ def extract_text(page: str, url: str) -> str:
     if len(text) < MIN_TEXT_LEN:
         raise ValueError(
             f"extracted only {len(text)} chars of text at {url}; "
-            "the page markup probably changed — fix the extractor rather "
-            "than trusting this hash"
+            "the page markup probably changed, so fix the extractor instead "
+            "of trusting this hash"
         )
     return text
 
@@ -69,11 +70,11 @@ def check_url(url: str) -> str:
 class _BoundedRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Follow redirects only while they stay on minimal.dev.
 
-    Left to itself urlopen follows a redirect anywhere. A tracked page that
-    started 3xx-ing to a CDN or a marketing host would still hash cleanly, and
-    the snapshot would quietly begin tracking that other document instead —
-    the failure being silent is what makes it worth blocking rather than
-    warning about.
+    By default urlopen follows a redirect to any host. If a tracked page
+    started to answer with a 3xx redirect to a CDN or a marketing host, it
+    would still hash cleanly, and the snapshot would start tracking that other
+    document with no warning. That failure is silent, so this handler blocks
+    it instead of warning about it.
     """
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -89,8 +90,9 @@ def hash_url(url: str) -> str:
         check_url(url), headers={"User-Agent": "minimal-skills-docs-drift"}
     )
     with _OPENER.open(request, timeout=TIMEOUT_S) as response:
-        # Belt and braces: a redirect chain the handler let through still ends
-        # somewhere, and that somewhere is what actually got read.
+        # Check the final URL too. A redirect chain that the handler let
+        # through still ends at some URL, and urlopen read the page at that
+        # URL.
         check_url(response.geturl())
         page = response.read().decode("utf-8", "replace")
     return hashlib.sha256(extract_text(page, url).encode("utf-8")).hexdigest()
@@ -104,7 +106,8 @@ def main(argv: list[str]) -> int:
     for url in argv:
         try:
             out[url] = hash_url(url)
-        except Exception as exc:  # noqa: BLE001 - report and fail, never hash junk
+        # Report the error and fail. Never hash junk.
+        except Exception as exc:  # noqa: BLE001
             print(f"error: {url}: {exc}", file=sys.stderr)
             return 1
     json.dump(out, sys.stdout, indent=2, sort_keys=True)

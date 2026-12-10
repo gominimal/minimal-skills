@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Eval runner for minimal-skills. Binding contract: evals/SCHEMA.md.
+"""Eval runner for minimal-skills. evals/SCHEMA.md is its binding contract.
 
 Run with: uv run --project evals evals/runner.py [flags]
 """
@@ -37,7 +37,8 @@ ASSERT_TIMEOUT_S = 30
 # fails is useless without its output, but a runaway command must not bloat the
 # report either.
 ASSERT_OUTPUT_TAIL = 2000
-# Execution/mutation tools hard-denied in text tier (see run_trial).
+# The text tier hard-denies these tools, which run commands or change files.
+# run_trial explains why.
 EXEC_TOOLS = [
     "Bash", "Write", "Edit", "NotebookEdit", "WebFetch", "WebSearch",
     "Task", "Agent", "KillShell", "BashOutput",
@@ -51,11 +52,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--skill", action="append", metavar="NAME",
-        help="skill to run cases for; repeatable; default all skills",
+        help=(
+            "skill to run cases for. Repeat it for more skills. "
+            "The default is all skills"
+        ),
     )
     parser.add_argument(
         "--id", action="append", metavar="CASE_ID", dest="ids",
-        help="case id to run; repeatable; default all cases",
+        help=(
+            "case id to run. Repeat it for more cases. "
+            "The default is all cases"
+        ),
     )
     parser.add_argument(
         "--tier", choices=["text", "functional", "all"], default="text",
@@ -73,19 +80,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--retries", type=int, default=2,
         help=(
             "extra attempts for a REGRESSION case that fails, to absorb model "
-            "nondeterminism (default: 2). A case passes if any attempt passes; "
-            "0 disables. Only failures cost anything: a green suite never retries. "
-            "Ignored under --without-skill, which always runs one attempt "
+            "nondeterminism (default: 2). A case passes if any attempt passes. "
+            "Set 0 to disable retries. Only failures cost anything, because a "
+            "green suite never retries. "
+            "--without-skill overrides it and always runs one attempt "
             "of one trial"
         ),
     )
     parser.add_argument(
         "--without-skill", action="store_true",
-        help="obsolescence mode: skills are not installed into the workspace",
+        help=(
+            "obsolescence mode, which does not install the skills "
+            "into the workspace"
+        ),
     )
     parser.add_argument(
         "--judge", action="store_true",
-        help="enable the LLM style judge (advisory; off by default)",
+        help="enable the LLM style judge, which is advisory and off by default",
     )
     parser.add_argument(
         "--model", default="sonnet",
@@ -93,28 +104,37 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--skip-permissions", action="store_true",
-        help="pass --dangerously-skip-permissions to claude (CI containers only)",
+        help=(
+            "pass --dangerously-skip-permissions to claude, "
+            "in CI containers only"
+        ),
     )
     parser.add_argument("--report", metavar="PATH", help="write the JSON report here")
     parser.add_argument(
         "--summary", metavar="PATH",
-        help="write a markdown summary here (CI appends to $GITHUB_STEP_SUMMARY)",
+        help=(
+            "write a markdown summary here. "
+            "CI appends it to $GITHUB_STEP_SUMMARY"
+        ),
     )
     parser.add_argument(
         "--lint-urls", action="store_true",
-        help="no-LLM mode: check every minimal.dev URL in skills/ returns 200",
+        help=(
+            "no-LLM mode that checks that every minimal.dev URL "
+            "in skills/ returns 200"
+        ),
     )
     parser.add_argument(
         "--lint-readme-parity", action="store_true",
         help=(
-            "no-LLM mode: the gominimal/minimal README's three-command block "
-            "must match the minimal-setup skill"
+            "no-LLM mode that checks that the gominimal/minimal README's "
+            "three-command block matches the minimal-setup skill"
         ),
     )
     return parser.parse_args(argv)
 
 
-# --- URL lint mode (no API key, never invokes claude) ---
+# --- URL lint mode, which needs no API key and never invokes claude ---
 
 
 def lint_urls() -> int:
@@ -142,7 +162,8 @@ def lint_urls() -> int:
         try:
             response = requests.get(url, timeout=checks_mod.URL_TIMEOUT_S, allow_redirects=True)
             if "/auth/" in response.url:
-                # Auth wall: content not publicly readable (see checks.url_is_200).
+                # An auth wall means the content is not publicly readable. See
+                # checks.url_is_200.
                 status = "AUTH"
                 ok = False
             else:
@@ -230,7 +251,10 @@ def _collect_strings(obj: object, out: list[str]) -> None:
 
 
 def detect_triggered_skills(events: list[dict], known: list[str]) -> list[str]:
-    """minimal-* skills invoked via a Skill tool_use event (liberal match)."""
+    """Return the minimal-* skills that a Skill tool_use event invoked.
+
+    The match is liberal.
+    """
     triggered: set[str] = set()
     tool_uses: list[dict] = []
     for event in events:
@@ -252,7 +276,8 @@ def detect_triggered_skills(events: list[dict], known: list[str]) -> list[str]:
 
 
 def extract_response_text(events: list[dict]) -> str:
-    """The final "result" event's "result" field, else assistant text blocks."""
+    """Return the final "result" event's "result" field, else the assistant
+    text blocks."""
     result_text = None
     for event in events:
         if event.get("type") == "result" and isinstance(event.get("result"), str):
@@ -271,15 +296,15 @@ def extract_response_text(events: list[dict]) -> str:
 
 
 # Error result subtypes that are the case's outcome, not the CLI failing,
-# mapped to the trial reason they record. Running out of turns is the model
-# not finishing the task, and retrying it with backoff only repeats it
-# (observed: a functional case hit --max-turns on every attempt of every
-# trial and was reported as bare infra errors).
+# mapped to the trial reason they record. Running out of turns means the
+# model did not finish the task, and a retry with backoff only repeats it. In
+# one run, a functional case hit --max-turns on every attempt of every trial,
+# and the report listed it as bare infra errors.
 CASE_OUTCOME_SUBTYPES = {"error_max_turns": "max_turns"}
 
 
 def _is_infra_error(returncode: int, events: list[dict]) -> bool:
-    """True when the claude invocation itself failed rather than the case:
+    """Return True when the claude invocation itself failed, not the case:
     nonzero exit with no usable result event, an error result whose subtype
     is not a case outcome, or a run that produced no events at all."""
     result_events = [e for e in events if e.get("type") == "result"]
@@ -294,7 +319,10 @@ def _is_infra_error(returncode: int, events: list[dict]) -> bool:
 
 
 def _case_outcome(events: list[dict]) -> str | None:
-    """The trial reason for an error result that is a case outcome, if any."""
+    """Return the trial reason for an error result that is a case outcome.
+
+    Return None when there is no such result.
+    """
     for event in events:
         if event.get("type") == "result" and event.get("is_error"):
             outcome = CASE_OUTCOME_SUBTYPES.get(event.get("subtype"))
@@ -304,9 +332,10 @@ def _case_outcome(events: list[dict]) -> str | None:
 
 
 def _infra_error_detail(stderr: str | None, events: list[dict]) -> str:
-    """Stderr tail plus the last result event's subtype and error text, so
-    the report says why the invocation failed (observed: infra errors with
-    empty stderr left a night of failures with no recorded cause)."""
+    """Return the stderr tail plus the last result event's subtype and error
+    text, so the report says why the invocation failed. Infra errors with
+    empty stderr once left a night of failures with no recorded cause.
+    """
     parts = []
     results = [e for e in events if e.get("type") == "result"]
     if results:
@@ -389,15 +418,15 @@ def run_checks(case: dict, result: checks_mod.Result) -> tuple[dict[str, bool], 
 
 
 def assert_output_tail(stream: str | bytes | None) -> str:
-    """The last ASSERT_OUTPUT_TAIL bytes of a captured stream, decoded.
+    """Return the last ASSERT_OUTPUT_TAIL bytes of a captured stream, decoded.
 
-    Two shapes arrive here: subprocess.run hands back str, but
+    Two shapes arrive here. subprocess.run returns str, but
     subprocess.TimeoutExpired carries what the command emitted before the kill
-    as bytes even under text=True. Both are measured in bytes, because a cap
+    as bytes, even under text=True. Both are measured in bytes, because a cap
     counted in characters would let multibyte output run past the byte budget
     the constant names. Slicing before decoding also means a runaway command's
-    output is never fully decoded just to throw most of it away; the cost is a
-    boundary that can land mid-codepoint, which errors="replace" absorbs.
+    output is never fully decoded only to throw most of it away. The cost is a
+    cut that can land mid-codepoint, and errors="replace" absorbs it.
     """
     if stream is None:
         return ""
@@ -409,10 +438,11 @@ def assert_output_tail(stream: str | bytes | None) -> str:
 def run_asserts(case: dict, workspace: Path) -> tuple[list[dict], bool]:
     """Run each functional assert, keeping enough output to debug a failure.
 
-    Returns (records, all_ok). Previously this returned a bare bool and threw
-    the output away, so a nightly behaviour regression reported `asserts_ok:
-    false` and nothing else — you had to reproduce it by hand to learn what the
-    command actually printed. Records are truncated, not unbounded.
+    Returns (records, all_ok). This function used to return a bare bool and
+    throw the output away. A nightly behaviour regression then reported
+    `asserts_ok: false` and nothing else, and someone had to reproduce it by
+    hand to learn what the command printed. The records are truncated, so they
+    stay bounded.
     """
     timeout = case.get("assert_timeout_s") or ASSERT_TIMEOUT_S
     records: list[dict] = []
@@ -466,26 +496,27 @@ def run_trial(
             "--model", args.model,
             "--allowedTools", ",".join(allowed_tools),
         ]
-        # --allowedTools only pre-APPROVES; it does not restrict. Without an
-        # explicit deny, a local run inherits the developer's own permission
-        # allowlists and a "text" case can execute real commands on their
-        # machine (observed: a text case activated a live session on the
-        # host). Text tier hard-denies every execution/mutation tool the case
-        # did not explicitly allow.
+        # --allowedTools only pre-APPROVES. It does not restrict. Without a
+        # deny list, a local run inherits the developer's own permission
+        # allowlists, and a "text" case can run real commands on their
+        # machine. In one run, a text case activated a live session on the
+        # host. The text tier hard-denies every tool that runs commands or
+        # changes files unless the case allows it.
         if tier == "text":
             denied = [t for t in EXEC_TOOLS if t not in allowed_tools]
             if denied:
                 command += ["--disallowedTools", ",".join(denied)]
         if args.skip_permissions:
             command.append("--dangerously-skip-permissions")
-        # A CLI-level failure (nonzero exit with no result event, or an
-        # error result that is not a case outcome) is INFRA noise: rate
-        # limits, auth, transient API errors. It says nothing about the
-        # skill, so retry with backoff instead of grading it (observed: a
-        # shared-token rate limit turned the tail of a nightly run into ~1s
-        # failures recorded as skill regressions).
-        # --without-skill never retries, this loop included: one attempt,
-        # recorded as an infra error, is the whole budget there.
+        # A CLI-level failure is a nonzero exit with no result event, or an
+        # error result that is not a case outcome. It is INFRA noise, such as
+        # rate limits, auth errors and transient API errors. It says nothing
+        # about the skill, so the runner retries with backoff instead of
+        # grading it. In one nightly run, a shared-token rate limit turned the
+        # tail of the run into failures of about 1s each, recorded as skill
+        # regressions.
+        # --without-skill never retries, and that includes this loop. There,
+        # one attempt, recorded as an infra error, is the whole budget.
         backoffs = (0,) if args.without_skill else (0, 15, 45)
         events: list[dict] = []
         for attempt, backoff_s in enumerate(backoffs):
@@ -498,9 +529,9 @@ def run_trial(
                 time.sleep(backoff_s)
             # Every attempt starts from a freshly seeded workspace. An attempt
             # can edit files and still die as an infra error, and a retry that
-            # inherits those edits grades a different task (observed: a retry
-            # found the task its failed attempt had written and answered that
-            # nothing needed changing).
+            # inherits those edits grades a different task. In one run, a
+            # retry found the task that its failed attempt had written and
+            # answered that nothing needed changing.
             if attempt:
                 shutil.rmtree(workspace, ignore_errors=True)
                 workspace.mkdir(mode=0o700)
@@ -532,8 +563,8 @@ def run_trial(
         else:
             record["trigger_ok"] = not triggered
 
-        # Excerpt kept in the report so failed checks can be diagnosed from
-        # evidence instead of re-running the trial.
+        # The report keeps an excerpt, so a reader can diagnose failed checks
+        # from evidence instead of re-running the trial.
         record["response_excerpt"] = response_text[:4000]
 
         result = checks_mod.Result(
@@ -543,8 +574,8 @@ def run_trial(
         record["asserts"], record["asserts_ok"] = run_asserts(case, workspace)
         record["passed"] = record["trigger_ok"] and checks_ok and record["asserts_ok"]
         # A case outcome such as running out of turns fails the trial even if
-        # the partial work passes; checks and asserts still ran above so the
-        # report shows how far it got.
+        # the partial work passes. The checks and asserts still ran above, so
+        # the report shows how far it got.
         outcome = _case_outcome(events)
         if outcome:
             record["reason"] = outcome
@@ -701,8 +732,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.lint_readme_parity:
         return readme_parity.main([])
 
-    # Obsolescence mode measures whether the bare model passes; a
-    # retry-until-pass loop measures whether it CAN pass, a different question.
+    # Obsolescence mode measures whether the bare model passes. A
+    # retry-until-pass loop measures whether it CAN pass, which is a different
+    # question.
     if args.without_skill:
         args.retries = 0
 
@@ -712,9 +744,9 @@ def main(argv: list[str] | None = None) -> int:
 
     selected = discover_cases(args)
 
-    # Functional cases drive a real `min`. Without one they do not fail
-    # meaningfully, they fail as a missing binary and read as a skill
-    # regression. Say so up front instead.
+    # Functional cases drive a real `min`. Without one, they fail as a missing
+    # binary, and the failure reads as a skill regression. The runner says so
+    # up front instead.
     if shutil.which("min") is None:
         functional = [
             f"{skill}:{case.get('id')}"
@@ -739,7 +771,7 @@ def main(argv: list[str] | None = None) -> int:
         suite = case.get("suite", "regression")
         tier = case.get("tier", "text")
         # One trial per case in obsolescence mode, whatever --trials or the
-        # case says: the budget must not depend on a workflow flag staying put.
+        # case says. The budget must not depend on a workflow flag staying put.
         trials_n = 1 if args.without_skill else (case.get("trials") or args.trials)
         print(
             f"[{case_id}] skill={skill} suite={suite} tier={tier} trials={trials_n}",
@@ -747,10 +779,10 @@ def main(argv: list[str] | None = None) -> int:
         )
         # A regression case must pass a majority of its trials, and a failed
         # case is retried as a whole. Under the old every-trial rule, one
-        # marginal check among ~80 cases failed the nightly most nights
-        # (2026-09-24 through 10-01: a different case each night, each a
-        # correct answer tripping a regex on one trial in three). Only
-        # failures cost anything, and a genuinely broken case fails every
+        # marginal check among about 80 cases failed the nightly most nights.
+        # From 2026-09-24 through 10-01, a different case failed each night,
+        # and each was a correct answer that tripped a regex on one trial in
+        # three. Only failures cost anything, and a broken case fails every
         # trial of every attempt.
         max_attempts = 1 + max(0, args.retries) if suite == "regression" else 1
         trials: list[dict] = []
