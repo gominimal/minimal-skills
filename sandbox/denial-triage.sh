@@ -1,30 +1,11 @@
 #!/bin/bash
-# Bash tool hook: when a command inside a Minimal sandbox fails in a way that
-# usually means "missing tool" or "host-only operation", point the agent at
-# the right recovery route instead of a host package manager or a retry loop.
-#
-# Registered on BOTH PostToolUse and PostToolUseFailure, because which one a
-# `command not found` (exit 127) delivers is not something we want to bet the
-# hook on. The reference defines PostToolUse as "after a tool completes
-# successfully" and PostToolUseFailure as "after a tool call fails", and its
-# PostToolUseFailure example is a Bash `npm test` exiting 1 with
-# `error: "Exit code 1\n..."`, which reads as non-zero exits landing on the
-# failure event. If instead the Bash tool reports a non-zero exit as a
-# successful tool call, the PostToolUse registration catches it. Handling
-# both costs one extra entry and removes the guess.
-#
-# The two events carry the failure text in different places, so read the
-# event name and pick the matching field, and echo that same event name back
-# in hookSpecificOutput.
-#
-# Carries no `min` syntax on purpose: the helper's verbs change between
-# daemon releases, and a stale command here would be worse than none. It
-# names the two sources that are always current.
-#
-# Deliberately narrow: it matches only high-confidence signatures and stays
-# silent otherwise. The injected text is fixed and never interpolates the
-# payload, so a hostile command result cannot ride this hook into the
-# model's context.
+# Bash tool hook: when a command inside a Minimal sandbox fails with a
+# missing tool or a host-only operation, point the agent at the recovery
+# route. Registered on PostToolUse and PostToolUseFailure, because a non-zero
+# exit can arrive on either. It names no `min` subcommand, because the
+# helper's verbs change between daemon releases. The injected text is fixed
+# and never copies the payload, so a command's output cannot reach the model
+# through this hook.
 set -euo pipefail
 
 # Stay silent outside a Minimal sandbox, where the shim is not installed.
@@ -32,35 +13,28 @@ set -euo pipefail
 
 payload=$(cat)
 
-# Echo back whichever event actually fired; a mismatched hookEventName is
-# ignored. Grep rather than jq so this still holds without a JSON parser.
+# Echo back the event that fired. Claude Code ignores a mismatched
+# hookEventName. grep works without a JSON parser.
 if grep -q '"hook_event_name"[[:space:]]*:[[:space:]]*"PostToolUseFailure"' <<< "$payload"; then
   event=PostToolUseFailure
 else
   event=PostToolUse
 fi
 
-# Match the failure text alone. `tool_input.command` also rides in the
-# payload, so scanning the whole thing lets a failing command whose own text
-# carries a signature (`grep "command not found" build.log`) trigger a nudge
-# that misreads the failure. PostToolUseFailure carries it in `.error`,
-# PostToolUse in `.tool_response`, whose shape is per-tool and undocumented
-# for Bash, so take every string in it rather than naming a field.
+# Match the failure text only, not `tool_input.command`, so a command such as
+# `grep "command not found" build.log` does not trigger the hook.
+# PostToolUseFailure puts the text in `.error`. PostToolUse puts it in
+# `.tool_response`, whose shape for Bash is undocumented, so take every string.
 if command -v jq > /dev/null 2>&1; then
   failure=$(jq -r '[(.error // empty)] + [(.tool_response // empty) | .. | strings] | join("\n")' <<< "$payload")
   signature='command not found|cannot run interactive tasks'
 else
-  # No JSON parser. Disabling the hook outright would be the safe-but-useless
-  # option, since `base` ships no jq and most sandboxes would then never see
-  # the guidance, so drop `tool_input` with sed (`base` does ship sed) and
-  # scan what is left. The object is flat for Bash ({command, description})
-  # and quotes inside it arrive escaped as \", so [^{}]* spans the value.
+  # No jq, which `base` does not ship. Remove the flat Bash `tool_input`
+  # object ({command, description}) with sed and scan the rest. Quotes inside
+  # it arrive escaped as \", so [^{}]* spans the value.
   failure=$(sed -E 's/"tool_input"[[:space:]]*:[[:space:]]*\{[^{}]*\}//g' <<< "$payload")
-  # A command carrying a literal brace (awk '{print}') defeats that strip and
-  # leaves the object in place. Without a parser there is then no way to tell
-  # command text from result text, so narrow the scope to nothing and stay
-  # silent rather than risk misreading the failure. This is the only case the
-  # hook gives up on, and jq removes it entirely.
+  # A command with a literal brace (awk '{print}') defeats the strip. The
+  # command text then cannot be told apart from the result, so stay silent.
   case $failure in
     *'"tool_input"'*) exit 0 ;;
   esac

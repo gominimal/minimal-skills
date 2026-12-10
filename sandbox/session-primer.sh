@@ -1,12 +1,7 @@
 #!/bin/bash
-# SessionStart hook: tell the agent it is inside a Minimal sandbox and point
-# it at the two sources that describe the sandbox's actual command surface.
-#
-# Deliberately carries NO command syntax. The in-sandbox helper tracks the
-# daemon's version and its verbs have changed between releases, so anything
-# hardcoded here goes stale and teaches commands that do not exist. Name the
-# sources; let the agent read them. Detail belongs in the minimal-sandbox
-# skill, specifics belong in the docs.
+# SessionStart hook: tell the agent it is inside a Minimal sandbox and name
+# the two sources that list the helper's commands. It names no subcommand,
+# because the helper's verbs change between daemon releases.
 set -euo pipefail
 
 # Stay silent outside a Minimal sandbox, where the shim is not installed.
@@ -35,7 +30,7 @@ Use the minimal-sandbox skill for how the two contexts differ, what persists
 where, and which operations are host-only.
 EOF
 
-# Escape for embedding as a JSON string: backslashes, then quotes, then newlines.
+# Escape for a JSON string: backslashes, then quotes, then newlines.
 context="${context//\\/\\\\}"
 context="${context//\"/\\\"}"
 context="${context//$'\n'/\\n}"
