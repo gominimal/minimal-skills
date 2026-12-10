@@ -24,12 +24,12 @@ half-remembered shape fails validation in ways that are tedious to unpick.
 | Running `mip` on a Linux host | https://minimal.dev/docs/reference/cli-mip |
 | Doing any of this from inside a sandbox | https://minimal.dev/docs/reference/sandbox-operations |
 
-## Non-negotiables
+## Project conventions
 
-These are policy, not schema, and the reference will not tell you them:
+These are conventions, not schema, and the reference does not state them:
 
-- **Always pin `[upstream]`.** Every minimal.toml you emit must carry `repo`,
-  `branch`, and a full `locked_commit` hash. An unpinned config does not
+- **Pin `[upstream]`.** Every minimal.toml you emit needs `repo`, `branch`,
+  and a full `locked_commit` hash. An unpinned config does not
   resolve, and an unpinned supply chain is not reproducible.
 - **Never run `mip update` (or its passthrough `min update`) as a side
   effect** of other work. It re-resolves `branch` to its current HEAD and
@@ -41,15 +41,15 @@ These are policy, not schema, and the reference will not tell you them:
   a CLI wrote it, and fix everything the check reports. The full `mip` CLI
   is Linux-only and does not exist on macOS installs; from inside a sandbox
   on any platform, the in-sandbox `min` helper has the equivalent check.
-- **Profiles have been removed from Minimal.** Do not add a `profile` key, a
-  `profiles/` directory, or a `--profiles` flag to anything, and treat any
-  such leftovers in an existing config as stale.
-- **`[harness]` no longer loads (0.7.0).** The build section is `[stack]`; a
-  file that still says `[harness]` fails to load and names the rename. Rename
-  the table, nothing else changes.
+- **Minimal has no profiles.** A `profile` key under `[defaults]` or a task
+  gets a warning and installs nothing. Move the profile's packages to the
+  task's `packages` or to `[stack]` build or runtime packages. A `profiles/` directory or a `--profiles` flag is stale.
+- **The build section is `[stack]`.** A file that says `[harness]` fails to
+  load, and the error names the rename. Rename the table. Nothing else
+  changes.
 - **A task has no network setting.** It takes the network mode and egress
-  rules of the session that runs it; `min task run` composes a default
-  `host_ip` session. Do not invent a `network` key:
+  rules of the session that runs it, and `min task run` composes a default
+  `host_ip` session. The task schema has no `network` key:
   https://minimal.dev/docs/reference/tasks
 - **Read an unknown-field warning as a nesting error first.** The
   `help: do you need to update to a newer version of minimal?` line appended
@@ -64,7 +64,7 @@ These are policy, not schema, and the reference will not tell you them:
 
 ## Where a package goes
 
-Put each package exactly where it is needed and nowhere broader. Scope is a
+Aim to put each package where it is needed and nowhere broader. Scope is a
 judgement call the schema cannot make for you:
 
 | Need | Section |
