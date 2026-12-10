@@ -121,8 +121,11 @@ justfile              local dev-loop recipes
 - Sandboxed Claude Code sessions get this content through the
   `claude-code-minimal-plugin` package in `gominimal/pkgs`, which fetches a
   tagged snapshot of this repo and assembles `skills/minimal-sandbox/` plus
-  the `sandbox/` hooks into an in-sandbox plugin. A marketplace install on a
-  developer host ships the skills only, never the hooks.
+  the `sandbox/` hooks into an in-sandbox plugin. A session gets that plugin
+  when its project lists the `claude` package, which installs `claude-code`
+  and the plugin together. The `claude-code` package alone does not install
+  the plugin. A marketplace install on a developer host ships the skills
+  only, never the hooks.
 
 ## License
 

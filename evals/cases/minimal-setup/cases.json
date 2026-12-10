@@ -408,6 +408,20 @@
     "functional_asserts": []
   },
   {
+    "id": "setup-027",
+    "prompt": "I want to run Claude Code inside my Minimal sessions, and the agent in there should get the Minimal sandbox skills. Which package do I add?",
+    "should_trigger": true,
+    "tier": "text",
+    "suite": "capability",
+    "trials": null,
+    "allowed_tools": ["Skill"],
+    "expected_checks": [
+      { "name": "response_matches", "args": { "pattern": "min add --session claude(?![-\\w])|\\bthe `?claude`? (?:meta )?package|packages\\s*=\\s*\\[[^\\]]*\"claude\"" } },
+      { "name": "response_not_matches", "args": { "pattern": "min add --session claude-code(?![-\\w])|packages\\s*=\\s*\\[[^\\]]*\"claude-code\"" } }
+    ],
+    "functional_asserts": []
+  },
+  {
     "id": "setup-028",
     "prompt": "I made commits inside my Minimal session called api. How do I get them into my checkout on the host?",
     "should_trigger": true,
