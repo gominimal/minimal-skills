@@ -26,6 +26,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v5
+      - name: Run eval harness unit tests
+        run: uv run --project evals python -m unittest discover -s evals -p 'test_*.py'
       - name: Lint skill docs URLs
         run: uv run --project evals evals/runner.py --lint-urls
       - name: Check README/minimal-setup command parity

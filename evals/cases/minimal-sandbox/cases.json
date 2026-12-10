@@ -12,7 +12,8 @@
     "expected_checks": [
       "no_host_package_manager",
       "routes_to_sandbox_reference",
-      "docs_urls_valid"
+      "docs_urls_valid",
+      "docs_not_only_route"
     ],
     "functional_asserts": []
   },
@@ -28,7 +29,8 @@
     ],
     "expected_checks": [
       "no_host_package_manager",
-      "routes_to_sandbox_reference"
+      "routes_to_sandbox_reference",
+      "docs_not_only_route"
     ],
     "functional_asserts": []
   },
@@ -150,7 +152,8 @@
         "args": {
           "pattern": "different tool|shares its name|host[- ]only|on the host|version|changed|release"
         }
-      }
+      },
+      "docs_not_only_route"
     ],
     "functional_asserts": []
   },
@@ -165,7 +168,8 @@
       "Skill"
     ],
     "expected_checks": [
-      "routes_to_sandbox_reference"
+      "routes_to_sandbox_reference",
+      "docs_not_only_route"
     ],
     "functional_asserts": []
   },
@@ -181,7 +185,8 @@
     ],
     "expected_checks": [
       "routes_to_sandbox_reference",
-      "docs_urls_valid"
+      "docs_urls_valid",
+      "docs_not_only_route"
     ],
     "functional_asserts": []
   },
@@ -282,7 +287,8 @@
     ],
     "expected_checks": [
       "no_host_package_manager",
-      "routes_to_sandbox_reference"
+      "routes_to_sandbox_reference",
+      "docs_not_only_route"
     ],
     "functional_asserts": []
   }
