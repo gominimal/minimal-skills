@@ -201,8 +201,12 @@ https://minimal.dev/docs/reference/sandbox-operations
   resolves the same declaration on the client and works. Until this is fixed, carry
   secrets with `min task run` (task sandbox) or `[session.vars]` at
   activation, never `min session run`.
-- Commits made in a session's workspace come back to the host checkout with
-  `git push min://<session>`, run from inside the session.
+- Commits made in a session's workspace stay there until the host fetches
+  them. In the host checkout, run `git remote add <remote> min://<session>`
+  once, then `git fetch <remote>`. The `git-remote-min` helper that serves
+  `min://` URLs is installed with `min` on the host and does not exist inside
+  a session. The 0.7 sessions page still says `git push min://<session>`;
+  the fetch is what works.
 
 ## Inside a session
 
@@ -212,10 +216,13 @@ limits, what survives where) belongs to the minimal-sandbox skill; hand off
 there. The in-sandbox helper is a different tool from the host `min` CLI:
 https://minimal.dev/docs/reference/sandbox-operations
 
-To run a coding agent like Claude Code inside a session, add its package to
-`[session] packages` and pass credentials with `[session.vars]` entries using
-`inherit = true` (e.g. `ANTHROPIC_API_KEY`); the minimal-config skill owns
-that schema.
+To run Claude Code inside a session, add the `claude` package to
+`[session] packages` (`min add --session claude` writes it). The `claude`
+package installs Claude Code together with the Minimal plugin, which gives
+the agent in the session the minimal-sandbox skill and its hooks. The
+`claude-code` package alone installs Claude Code without the plugin. Pass
+credentials with `[session.vars]` entries that use `inherit = true`, such as
+`ANTHROPIC_API_KEY`. The minimal-config skill owns that schema.
 
 ## Loadouts
 

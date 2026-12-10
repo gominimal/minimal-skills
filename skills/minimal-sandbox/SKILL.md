@@ -47,9 +47,11 @@ Read the row that matches the activity instead of guessing flags. A project
 may also carry its own `AGENTS.md` or `CLAUDE.md` with conventions that the
 public docs do not cover; read it before writing packages or config.
 
-Commits you make in the workspace go back to the host checkout with
-`git push min://<session>`, run from inside the session (sessions concept
-page above).
+Commits you make in the workspace stay here until the user fetches them on
+the host. `git push min://<session>` fails in here, even though the sessions
+page above shows it, because the `min://` git helper exists only on the host.
+Ask the user to run `git remote add <remote> min://<session>` once in the host
+checkout, then `git fetch <remote>`.
 
 ## Directives that hold regardless of version
 
