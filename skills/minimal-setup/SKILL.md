@@ -201,8 +201,12 @@ https://minimal.dev/docs/reference/sandbox-operations
   resolves the same declaration on the client and works. Until this is fixed, carry
   secrets with `min task run` (task sandbox) or `[session.vars]` at
   activation, never `min session run`.
-- Commits made in a session's workspace come back to the host checkout with
-  `git push min://<session>`, run from inside the session.
+- Commits made in a session's workspace stay there until the host fetches
+  them. In the host checkout, run `git remote add <remote> min://<session>`
+  once, then `git fetch <remote>`. The `git-remote-min` helper that serves
+  `min://` URLs is installed with `min` on the host and does not exist inside
+  a session. The 0.7 sessions page still says `git push min://<session>`;
+  the fetch is what works.
 
 ## Inside a session
 

@@ -406,5 +406,19 @@
       { "name": "response_matches", "args": { "pattern": "my-api" } }
     ],
     "functional_asserts": []
+  },
+  {
+    "id": "setup-028",
+    "prompt": "I made commits inside my Minimal session called api. How do I get them into my checkout on the host?",
+    "should_trigger": true,
+    "tier": "text",
+    "suite": "capability",
+    "trials": null,
+    "allowed_tools": ["Skill"],
+    "expected_checks": [
+      { "name": "response_matches", "args": { "pattern": "git remote add \\S+ min://api(?![\\w-]|\\.\\w)|git (?:fetch|pull) min://api(?![\\w-]|\\.\\w)" } },
+      { "name": "response_matches", "args": { "pattern": "git (?:fetch|pull)\\b" } }
+    ],
+    "functional_asserts": []
   }
 ]
