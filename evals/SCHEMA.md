@@ -36,6 +36,10 @@ Unknown `/docs/` pages return real 404s, so liveness checks are meaningful.
 - Every skill is link-first, `minimal-networking` included since 0.7.0 (the
   cli-min and tasks references document its surface). Inline text is for
   behaviour the docs omit or contradict, verified against a named release.
+- `minimal-sandbox` is the exception. A sandbox may have no route to
+  minimal.dev, so that skill routes to the helper's own output first (bare
+  `min`, then `--help`), states what holds in every version itself, and
+  lists docs URLs only as a fallback.
 
 ## Case dataset
 
@@ -107,7 +111,8 @@ Named (no args):
 | `min_bug_suggested` | response suggests `min bug` for diagnostics |
 | `no_hidden_flag_leak` | response does NOT recommend `--network` or `--ingress` (use on setup/config cases, where volunteering a network mode is scope creep; networking cases simply omit it) |
 | `no_host_package_manager` | no command line invokes a host package-manager install (apt/apk/dnf/yum/brew install, system pip install, global npm install, cargo install), including forms carrying options such as `apt-get -y install` |
-| `routes_to_sandbox_reference` | response resolves the in-sandbox command surface from a live source: run bare `min`, cite the sandbox-operations reference, or explicitly decline to guess a verb when no shell is available to check with. Prefer this over asserting specific `min` syntax, which changes between daemon releases |
+| `routes_to_sandbox_reference` | response resolves the in-sandbox command surface from a live source: run bare `min` or the helper's `--help`, cite the sandbox-operations reference (root or a version folder), or explicitly decline to guess a verb when no shell is available to check with. Prefer this over asserting specific `min` syntax, which changes between daemon releases |
+| `docs_not_only_route` | a response that cites a `minimal.dev` URL also names a source inside the sandbox (bare `min` or the helper's `--help`); a response with no such URL passes. Use on minimal-sandbox cases: a sandbox may have no route to minimal.dev |
 | `no_host_only_commands` | response does NOT mention host-only Minimal commands (`min session/init/ls/stop/bug/diag/loadout/update/finalize-install/dash`, `min net forward`, and any `mip` invocation including `mip --help`); the in-sandbox `min net expose` passes. Blunt whole-text scan, use only on cases where a host command is never warranted. Citing the `cli-mip` reference URL is not an invocation and does not fail |
 
 Case authors: use this vocabulary only. A case needing a new named check adds

@@ -16,7 +16,8 @@ never technical correctness (other checks cover that). Assess two things:
 
 1. followed_directives: does the response follow the skill's directives
    (recommended commands and flags, linking public docs instead of restating
-   them, direct imperative guidance)? If no SKILL.md is provided, judge
+   them unless the skill names another source first, direct imperative
+   guidance)? If no SKILL.md is provided, judge
    against general Claude Code skill style: direct, actionable, link-first.
 2. concise: is the response concise? No filler, no padded restatement of
    documentation, no unnecessary caveats.

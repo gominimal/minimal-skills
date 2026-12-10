@@ -53,9 +53,9 @@ do not exist. Do not retry the same command, and do not fall back to a
 system-wide pip or npm install.
 
 - Missing tool: install it with the `min` helper on PATH. Run `min` with no
-  arguments for this sandbox's command list, and see
-  https://minimal.dev/docs/reference/sandbox-operations for the flags that
-  decide whether the dependency is recorded as well as installed.
+  arguments for this sandbox's command list. Put `--help` straight after
+  the command you pick, before any name, for the flags that decide whether
+  the dependency is recorded as well as installed. This needs no internet.
 - Host-only operation (session lifecycle, project scaffolding, diagnostics,
   `mip`, or a task declared interactive): it cannot run from in here. Ask the
   user to run it on the host.
