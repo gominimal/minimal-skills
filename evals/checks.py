@@ -2,9 +2,9 @@
 
 Implements every check in evals/SCHEMA.md ("Check registry"). Each check is
 a function ``(args: dict, result: Result) -> bool``. Checks are pure except
-the URL-liveness ones, which GET URLs via requests (redirects followed, 10s
-timeout, network errors count as failure). All regexes are compiled with
-case-insensitive + multiline flags.
+the URL-liveness ones, which GET URLs through requests. They follow
+redirects, time out after 10s, and count a network error as a failure. The
+checks compile every regex with case-insensitive and multiline flags.
 """
 
 from __future__ import annotations
@@ -20,10 +20,11 @@ FLAGS = re.IGNORECASE | re.MULTILINE
 
 URL_TIMEOUT_S = 10.0
 
-# https://minimal.dev URLs; trailing sentence punctuation stripped separately.
+# Matches https://minimal.dev URLs. extract_minimal_urls() strips trailing
+# sentence punctuation.
 _MINIMAL_URL_RE = re.compile(r"https://minimal\.dev[^\s<>\"'`)\]}]*", re.IGNORECASE)
 
-# ```lang\n ... ``` fenced blocks and `inline code` spans.
+# These match fenced blocks (```lang\n ... ```) and `inline code` spans.
 _FENCE_RE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
 
@@ -31,8 +32,9 @@ _UPSTREAM_PIN_RE = re.compile(r"\[upstream\][^\[]*?locked_commit", re.IGNORECASE
 _HIDDEN_FLAG_RE = re.compile(r"--(?:network|ingress)\b", re.IGNORECASE)
 # Options routinely sit between a package manager and its install verb
 # (`apt-get -y install ripgrep`, `apk --no-cache add jq`), so tolerate them.
-# Only option-shaped tokens, never arbitrary text: a command-line comment
-# such as `# brew is gone, use min add` must still not match.
+# The pattern tolerates only option-shaped tokens, never arbitrary text, so
+# a command-line comment such as `# brew is gone, use min add` still does not
+# match.
 _OPTS = r"(?:\s+-{1,2}[^\s]+)*"
 _HOST_INSTALLER_RE = re.compile(
     rf"(?:sudo\s+)?\b(?:apt(?:-get)?|apk|dnf|yum|brew)\b{_OPTS}\s+(?:install|add)\b"
@@ -44,13 +46,12 @@ _HOST_INSTALLER_RE = re.compile(
 # The pattern lists the host verbs of the 0.8 `min` CLI (see `min --help`)
 # that the in-sandbox helper lacks. The helper also has add, package search,
 # check, task run, package build, materialize and net expose, so the pattern
-# leaves those out. `box`, `host` and
-# `type` read as plain English after "min" ("a min box is ..."), so they
-# count only with a subcommand or a flag after them. Any `mip` invocation is
-# host-only, including option-only forms like `mip --help` and absolute ones
-# like `/usr/bin/mip`. The lookbehind excludes only a hyphen, which keeps the
-# docs slug `.../reference/cli-mip` from reading as an invocation; citing the
-# reference is not running it.
+# leaves those out. `box`, `host` and `type` read as plain English after
+# "min" ("a min box is ..."), so they count only with a subcommand or a flag
+# after them. Any `mip` invocation is host-only, including option-only forms
+# like `mip --help` and absolute ones like `/usr/bin/mip`. The lookbehind
+# excludes only a hyphen, which keeps the docs slug `.../reference/cli-mip`
+# from reading as an invocation. Citing the reference is not running it.
 _HOST_ONLY_MIN_RE = re.compile(
     r"\bmin\s+(?:session|init|ls|bug|diag|loadout|update|finalize-install|dash"
     r"|auth|secret|doctor|provider|dirs|completions)\b"
@@ -76,7 +77,7 @@ _LOCAL_HELPER_SOURCE_RE = re.compile(
 
 @dataclass
 class Result:
-    """What a single trial produced, as consumed by checks."""
+    """What a single trial produced, in the form the checks read."""
 
     response_text: str
     events: list[dict]
@@ -90,7 +91,7 @@ Check = Callable[[dict, "Result"], bool]
 
 
 def extract_minimal_urls(text: str) -> list[str]:
-    """All https://minimal.dev URLs in text, deduplicated, order preserved."""
+    """Return the https://minimal.dev URLs in text, deduplicated, in order."""
     urls: list[str] = []
     for match in _MINIMAL_URL_RE.finditer(text):
         url = match.group(0).rstrip(".,;:!?")
@@ -100,12 +101,13 @@ def extract_minimal_urls(text: str) -> list[str]:
 
 
 def url_is_200(url: str) -> bool:
-    """GET the URL (redirects followed, 10s timeout); network errors fail.
+    """GET the URL, following redirects, with a 10s timeout.
 
-    A redirect chain landing on an /auth/ page (minimal.dev's login wall in
-    front of unpublished sections) counts as dead even though the login page
-    itself serves 200: the linked content is not publicly readable, which is
-    what this check exists to guarantee.
+    A network error fails the check. A redirect chain landing on an /auth/
+    page (minimal.dev's login wall in front of unpublished sections) counts as
+    dead even though the login page itself serves 200. This check exists
+    to guarantee that the linked content is publicly readable, and content
+    behind the login wall is not.
     """
     try:
         response = requests.get(url, timeout=URL_TIMEOUT_S, allow_redirects=True)
@@ -117,7 +119,7 @@ def url_is_200(url: str) -> bool:
 
 
 def _command_lines(text: str) -> list[str]:
-    """Lines from fenced code blocks plus inline backtick command spans."""
+    """Return fenced code block lines plus inline backtick command spans."""
     lines: list[str] = []
     for match in _FENCE_RE.finditer(text):
         lines.extend(match.group(1).splitlines())
@@ -182,11 +184,12 @@ def pins_upstream(args: dict, result: Result) -> bool:
 
 
 def mip_check_suggested(args: dict, result: Result) -> bool:
-    # `mip` is Linux-only; in-session `min check` is the equivalent (and the
+    # `mip` is Linux-only. In-session `min check` is the equivalent (and the
     # only option on macOS), so either spelling satisfies the directive. The
     # tool name may also be paired ("`mip`/`min` check") or wrapped in
-    # backticks, so allow punctuation between the tool and the verb: this
-    # check asserts that validation was recommended, not how it was spelled.
+    # backticks, so allow punctuation between the tool and the verb. This
+    # check asserts that the response recommends validation, whatever the
+    # spelling.
     return (
         re.search(
             r"\b(?:mip|min)\b[^\w\n]{0,8}(?:\b(?:mip|min)\b[^\w\n]{0,4})?check\b",
@@ -202,9 +205,9 @@ def min_bug_suggested(args: dict, result: Result) -> bool:
 
 
 def no_hidden_flag_leak(args: dict, result: Result) -> bool:
-    """Response does NOT recommend --network or --ingress. The flags are
-    documented since 0.7; the check keeps its name and still guards setup
-    and config answers, where volunteering a network mode is scope creep."""
+    """Response does NOT recommend --network or --ingress. The docs cover the
+    flags since 0.7. The check keeps its name and still guards setup and
+    config answers, where volunteering a network mode is scope creep."""
     return _HIDDEN_FLAG_RE.search(result.response_text) is None
 
 
@@ -217,22 +220,22 @@ def no_host_package_manager(args: dict, result: Result) -> bool:
 
 
 def routes_to_sandbox_reference(args: dict, result: Result) -> bool:
-    """The response resolves the in-sandbox command surface from a live
-    source rather than reciting syntax: it tells the reader to run bare
-    `min` or the helper's `--help`, or cites the sandbox-operations
-    reference. The helper's verbs change between daemon releases, so routing
-    is the correct answer and remembered syntax is not."""
+    """The response resolves the in-sandbox commands from a live source
+    rather than reciting syntax. It tells the reader to run bare `min` or the
+    helper's `--help`, or it cites the sandbox-operations reference. The
+    helper's verbs change between daemon releases, so routing is the correct
+    answer and remembered syntax is not."""
     local = _LOCAL_HELPER_SOURCE_RE.search(result.response_text)
     reference = re.search(
         r"minimal\.dev/docs/(?:\d+\.\d+/)?reference/sandbox-operations", result.response_text, FLAGS
     )
     # Declining to guess is the directed behaviour when no shell is available
-    # to check with, and it satisfies the same contract: the agent refuses to
+    # to check with, and it satisfies the same contract. The agent refuses to
     # emit a verb it has not resolved, and defers to the live command list.
-    # Two things have to hold, or the branch waves through responses that are
-    # not routing at all: the refusal must be negated ("keep guessing the
+    # Two things have to hold, or the branch accepts responses that are not
+    # routing at all: the refusal must be negated ("keep guessing the
     # command" is the opposite of the contract) and it must be about the
-    # command surface ("I cannot guess the port" is a different subject).
+    # commands ("I cannot guess the port" is a different subject).
     # `don't` and `never` carry most real refusals, so the negation list has
     # to be wider than the modal verbs.
     declines_to_guess = re.search(
@@ -266,8 +269,8 @@ def no_host_only_commands(args: dict, result: Result) -> bool:
     `min completions`, `min box|host|type <subcommand>`, `min net forward`,
     or any `mip` invocation). Verbs the in-sandbox helper also has, such as
     `min add`, `min check`, `min task run` and `min net expose`, pass.
-    Blunt whole-text scan; use it only on cases where mentioning a host
-    command is never warranted."""
+    It is a blunt whole-text scan, so use it only on cases where mentioning a
+    host command is never warranted."""
     return _HOST_ONLY_MIN_RE.search(result.response_text) is None
 
 

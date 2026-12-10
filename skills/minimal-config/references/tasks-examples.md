@@ -1,18 +1,19 @@
 # Annotated task recipes
 
-Worked examples of how task keys compose. The schema is authoritative for
-every key, type, and default: https://minimal.dev/docs/reference/tasks
+These worked examples show how task keys compose. The schema is
+authoritative for every key, type, and default:
+https://minimal.dev/docs/reference/tasks
 
 ## Arguments: types, enums, defaults, interpolation
 
 ```toml
 [tasks.greeter]
-args.name = "string"                     # No default: mandatory flag --name.
+args.name = "string"                     # With no default, --name is mandatory.
 args.greeting = { type = "string", help = "salutation", default = "Hello" }
 exec = "echo %{greeting} %{name}"        # Nickel interpolation, not $VAR.
 
 [tasks.deploy]
-args.env = ["staging", "prod"]           # Enum: only these values accepted.
+args.env = ["staging", "prod"]           # min accepts only these values.
 exec = "railway up --environment %{env}"
 ```
 
@@ -25,14 +26,14 @@ you write a literal `%{` as `%{"%"}{`.
 
 ```toml
 [tasks.build]
-exec = ["cargo", "build", "--release"]   # One command; argv-list form.
+exec = ["cargo", "build", "--release"]   # One command in argv-list form.
 
 [tasks.reset-db]
 bash = "dropdb dev || true && createdb dev && psql dev < schema.sql"
 
 [tasks.docs]
 echo = "Docs live at https://minimal.dev/docs/reference/minimal-dot-toml"
-# echo runs /bin/echo in the task's box; use it for pointers and reminders.
+# echo runs /bin/echo in the task's box. Use it for pointers and reminders.
 ```
 
 ## Environment, state, results
@@ -40,17 +41,17 @@ echo = "Docs live at https://minimal.dev/docs/reference/minimal-dot-toml"
 ```toml
 [tasks.integration]
 packages = ["postgresql-client"]         # Only this task gets psql.
-env_vars.RAILS_ENV = "test"              # Fixed value.
-env_vars.TEST_SHARD = { inherit = true }  # From the shell that runs
-                                         # `min task run`.
+env_vars.RAILS_ENV = "test"              # Sets a fixed value.
+env_vars.TEST_SHARD = { inherit = true }  # min copies it from the shell that
+                                         # runs `min task run`.
 # min checks every declared name, fixed or inherited, against [vars] in
-# user_policy.toml. At a terminal min asks once per name. Without one, the
+# user_policy.toml. At a terminal, min asks once per name. Without one, the
 # name must already match `allow`. See the user-policy page.
-state_key = "integration"                # Cache state across runs.
-inherit_cwd = true                       # Start where invoked, not repo root.
+state_key = "integration"                # Caches state across runs.
+inherit_cwd = true                       # Starts where invoked, not repo root.
 
 [[tasks.integration.file_exports]]
-path = "coverage/report.html"            # Copied to the project when the task ends.
+path = "coverage/report.html"  # min copies it to the project at task end.
 ```
 
 User policy: https://minimal.dev/docs/reference/user-policy

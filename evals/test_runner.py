@@ -1,5 +1,5 @@
-"""Tests for evals/runner.py. Plain unittest: pytest is not configured
-in evals/pyproject.toml.
+"""Tests for evals/runner.py. They use plain unittest,
+because evals/pyproject.toml does not configure pytest.
 
 Run with: uv run --project evals python -m unittest evals.test_runner -v
 (or `python3 test_runner.py` from the evals/ directory).
