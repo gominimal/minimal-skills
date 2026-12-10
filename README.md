@@ -31,12 +31,12 @@ Or run `/plugin` inside the Claude Code REPL and install `minimal` from the
 
 | Skill | What it does |
 |---|---|
-| `minimal-setup` | Get a repo running in the Minimal developer system: install, `min init`, session creation and activation. |
-| `minimal-sandbox` | Work correctly from inside a sandbox (session or task sandbox): the in-sandbox `min` helper, installing and persisting packages, task limits, what survives where. |
+| `minimal-setup` | Get a repo running in the Minimal developer system: install, `min init`, starting and managing boxes and sessions. |
+| `minimal-sandbox` | Work correctly from inside a sandbox (a session or task box): the in-sandbox `min` helper, installing and persisting packages, task limits, what survives where. |
 | `minimal-config` | Author and validate `minimal.toml`: packages, stacks, upstream pinning, `mip check`/`min check`. |
-| `minimal-loadouts` | Personalize sessions with per-developer loadouts: editors, dotfiles, env vars, patches, composition rules. |
-| `minimal-networking` | Session networking: `--network` modes, egress rules, `.min.internal` names, publishing and forwarding ports, `min finalize-install`. |
-| `minimal-diag` | Diagnose broken sessions and builds: `min bug` support bundles, uploading one for diagnosis with `min bug --upload` or `min diag upload`, deleting it with `min diag delete`. |
+| `minimal-loadouts` | Personalize boxes with per-developer loadouts: editors, dotfiles, env vars, patches, composition rules. |
+| `minimal-networking` | Box networking: `--network` modes, egress rules, `.min.internal` names, publishing and forwarding ports, `min finalize-install`. |
+| `minimal-diag` | Diagnose broken boxes and builds: `min bug` support bundles, uploading one for diagnosis with `min bug --upload` or `min diag upload`, deleting it with `min diag delete`. |
 
 ## Eval pipeline
 
@@ -49,14 +49,16 @@ runner CLI is [evals/SCHEMA.md](evals/SCHEMA.md); the methodology follows
   negative cases, does the response pass its checks). One trial per case;
   regression cases gate the merge.
 - **Nightly functional tier**: the full suite (3 trials) on runners with a
-  real Minimal installed from both the `stable` and `nightly` channels, so a
+  real Minimal installed from both the `preview` and `nightly` channels, so a
   Minimal release that breaks a skill surfaces within a day.
 - **Obsolescence canary** (nightly, advisory): the text tier re-run with the
   skills not installed. When the bare model passes everywhere, a skill has
   stopped paying rent and should be slimmed or retired.
 - **Docs-drift canary** (nightly): the published `minimal.dev` pages the
-  skills link are hashed and compared to `evals/docs-snapshots.json`; a
-  changed page fails the run so the skill gets re-checked against it.
+  skills link are hashed and compared to `evals/docs-snapshots.json`. A
+  changed page raises a warning and opens a re-baseline pull request, so the
+  skill gets re-checked against it before the merge. The job fails only when
+  a page cannot be fetched or the pull request cannot be opened.
 
 Failures of blocking nightly jobs open or update a single tracking issue.
 
@@ -67,7 +69,7 @@ Needs the `claude` CLI on PATH, authenticated (locally via `claude` login; CI pa
 
 ```
 just lint-urls        # liveness-check every docs URL in the skills
-just lint-parity      # assert the minimal README's three-command block matches minimal-setup
+just lint-parity      # assert the minimal README's install and start commands match minimal-setup
 just eval             # text tier, all skills, 1 trial
 just eval-skill minimal-setup   # text tier, one skill
 just triggers         # fast trigger-accuracy pass
@@ -117,9 +119,8 @@ justfile              local dev-loop recipes
 
 - Skills link the published docs at `minimal.dev` instead of restating them;
   the URL contract lives in [evals/SCHEMA.md](evals/SCHEMA.md).
-- The skills describe minimal 0.7.x, the stable channel. Later releases
-  rename `[session]` and remove `min session activate`, so the guidance does
-  not apply to them.
+- The skills describe Minimal 0.8, on the `preview` channel. A 0.7 install
+  reads https://minimal.dev/docs/0.7 instead.
 - Behavior claims are checked against a real install of that release, and
   anything the reference documents is linked rather than restated. Where the running `min` and the published docs disagree, the
   skill states what the running `min` does.

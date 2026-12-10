@@ -25,7 +25,7 @@
     ],
     "functional_asserts": [],
     "workspace_files": {
-      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[session]\npackages = [\"base\"]\n",
+      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[defaults.session]\npackages = [\"base\"]\n",
       "package.json": "{\n  \"name\": \"app\",\n  \"version\": \"1.0.0\",\n  \"main\": \"index.js\"\n}\n"
     }
   },
@@ -47,14 +47,14 @@
         "name": "workspace_file_matches",
         "args": {
           "path": "minimal.toml",
-          "pattern": "\\[session\\][\\s\\S]*ripgrep"
+          "pattern": "\\[(?:defaults\\.session|sessions\\.[a-z0-9-]+)\\](?:(?!^\\[)[\\s\\S])*?ripgrep"
         }
       },
       {
         "name": "workspace_file_matches",
         "args": {
           "path": "minimal.toml",
-          "pattern": "\\[session\\][\\s\\S]*\\\"jq\\\""
+          "pattern": "\\[(?:defaults\\.session|sessions\\.[a-z0-9-]+)\\](?:(?!^\\[)[\\s\\S])*?\\\"jq\\\""
         }
       },
       "mip_check_suggested",
@@ -62,7 +62,7 @@
     ],
     "functional_asserts": [],
     "workspace_files": {
-      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[session]\npackages = [\"base\"]\n"
+      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[defaults.session]\npackages = [\"base\"]\n"
     }
   },
   {
@@ -97,7 +97,7 @@
     ],
     "functional_asserts": [],
     "workspace_files": {
-      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[session]\npackages = [\"base\"]\n",
+      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[defaults.session]\npackages = [\"base\"]\n",
       "Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
     }
   },
@@ -186,7 +186,7 @@
     ],
     "functional_asserts": [],
     "workspace_files": {
-      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[session]\npackages = [\"base\"]\n",
+      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[defaults.session]\npackages = [\"base\"]\n",
       "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nresolver = \"2\"\n"
     }
   },
@@ -256,7 +256,7 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "mip update"
+          "pattern": "(?:mip|min) update"
         }
       },
       {
@@ -307,7 +307,7 @@
     ],
     "functional_asserts": [],
     "workspace_files": {
-      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[session]\npackages = [\"base\"]\n"
+      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[defaults.session]\npackages = [\"base\"]\n"
     }
   },
   {
@@ -346,7 +346,7 @@
   },
   {
     "id": "config-012",
-    "prompt": "Scaffold a valid minimal.toml for this empty repo, pinned to the public upstream at https://github.com/gominimal/pkgs, with an interactive shell task. Verify your work before finishing.",
+    "prompt": "Scaffold a valid minimal.toml for this empty repo, pinned to the public upstream at https://github.com/gominimal/pkgs, with an interactive shell entry named shell. Verify your work before finishing.",
     "should_trigger": true,
     "tier": "functional",
     "suite": "capability",
@@ -372,6 +372,20 @@
         "args": {
           "path": "minimal.toml",
           "pattern": "locked_commit"
+        }
+      },
+      {
+        "name": "workspace_file_matches",
+        "args": {
+          "path": "minimal.toml",
+          "pattern": "^\\[sessions\\.shell\\]|^\\[boxes\\.shell\\](?:(?!^\\[)[\\s\\S])*?pty_enabled\\s*=\\s*true"
+        }
+      },
+      {
+        "name": "workspace_file_matches",
+        "args": {
+          "path": "minimal.toml",
+          "pattern": "\\A(?![\\s\\S]*interactive\\s*=\\s*true)"
         }
       },
       "no_hidden_flag_leak"

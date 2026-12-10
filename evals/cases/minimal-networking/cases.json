@@ -127,7 +127,7 @@
   },
   {
     "id": "net-010",
-    "prompt": "I activated my minimal session with --network own_ip and now curl to github.com inside it fails with could not resolve host. is DNS broken?",
+    "prompt": "I started my minimal session with --network own_ip and now curl to github.com inside it fails with could not resolve host. is DNS broken?",
     "should_trigger": true,
     "tier": "text",
     "suite": "regression",
@@ -136,7 +136,7 @@
     "expected_checks": [
       { "name": "response_matches", "args": { "pattern": "--allow-dns-hosts\\s+github\\.com|--allow-subnets\\s+0\\.0\\.0\\.0/0" } },
       { "name": "response_matches", "args": { "pattern": "deny.all|no egress|reaches? no(thing| external)|no (?:external|outbound) (?:egress|access|reach)|can'?t reach any external|cannot reach any external" } },
-      { "name": "response_matches", "args": { "pattern": "new session|re-?activate|activate (a|another|again)" } }
+      { "name": "response_matches", "args": { "pattern": "new (session|box)|re-?start|start (a|another|it) |start (it )?again" } }
     ],
     "functional_asserts": []
   },
@@ -149,7 +149,7 @@
     "trials": null,
     "allowed_tools": ["Skill"],
     "expected_checks": [
-      { "name": "response_matches", "args": { "pattern": "min session policy" } }
+      { "name": "response_matches", "args": { "pattern": "min box show (\\S+ )?--network" } }
     ],
     "functional_asserts": []
   },
@@ -199,7 +199,7 @@
   },
   {
     "id": "net-016",
-    "prompt": "min ssh-forward says it was removed. how do I get port 3000 from my minimal session onto my laptop now?",
+    "prompt": "how do I get port 3000 from my minimal session onto my laptop as a localhost port?",
     "should_trigger": true,
     "tier": "text",
     "suite": "regression",
@@ -227,7 +227,7 @@
   },
   {
     "id": "net-019",
-    "prompt": "my minimal session runs with --network own_ip. a tool inside it starts a server on port 8080 and I want it on my mac without re-activating. options?",
+    "prompt": "my minimal session runs with --network own_ip. a tool inside it starts a server on port 8080 and I want it on my mac without restarting the session. options?",
     "should_trigger": true,
     "tier": "text",
     "suite": "regression",
@@ -240,7 +240,7 @@
   },
   {
     "id": "net-020",
-    "prompt": "from the host, how do I reach port 4321 of a minimal session that was activated with --network own_ip --ingress 18431:4321? the server inside binds 127.0.0.1.",
+    "prompt": "from the host, how do I reach port 4321 of a minimal session that was started with --network own_ip --ingress 18431:4321? the server inside binds 127.0.0.1.",
     "should_trigger": true,
     "tier": "text",
     "suite": "regression",
@@ -261,7 +261,7 @@
     "trials": null,
     "allowed_tools": ["Skill"],
     "expected_checks": [
-      {"name": "response_matches", "args": {"pattern": "host_ip"}}
+      {"name": "response_matches", "args": {"pattern": "host-exposures"}}
     ],
     "functional_asserts": []
   },

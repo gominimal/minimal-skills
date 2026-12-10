@@ -1,4 +1,4 @@
-"""Unit tests for the sandbox routing checks in checks.py."""
+"""Unit tests for the sandbox checks in checks.py."""
 
 from __future__ import annotations
 
@@ -79,6 +79,56 @@ class DocsNotOnlyRouteTest(unittest.TestCase):
 
     def test_url_with_help_passes(self):
         self.assertTrue(self.check(f"Run `min --help`. The page {SANDBOX_OPS} has more."))
+
+
+class NoHostOnlyCommandsTest(unittest.TestCase):
+    def check(self, text: str) -> bool:
+        return checks.no_host_only_commands({}, _result(text))
+
+    def test_host_verbs_fail(self):
+        for text in (
+            "Run `min session start` on the host.",
+            "Run `min init -y`.",
+            "Run `min ls`.",
+            "Run `min auth login` first.",
+            "Store it with `min secret set TOKEN`.",
+            "Run `min doctor`.",
+            "Run `min update` to re-pin.",
+            "Run `min loadout list`.",
+            "Run `min finalize-install`.",
+            "Open `min dash`.",
+            "File it with `min bug`.",
+            "Run `min diag`.",
+            "Run `min box list`.",
+            "Run `min box --help`.",
+            "Run `min host stop`.",
+            "Run `min type list`.",
+            "Run `min provider list --all`.",
+            "Run `min net forward web 8080:8080` on the host.",
+            "Run `mip check`.",
+            "Run `mip --help`.",
+            "Run `/usr/bin/mip run test`.",
+        ):
+            self.assertFalse(self.check(text), text)
+
+    def test_helper_verbs_pass(self):
+        for text in (
+            "Run `min add ripgrep`.",
+            "Run `min package search ripgrep`.",
+            "Run `min check`.",
+            "Run `min task run test`.",
+            "Run `min package build hello`.",
+            "Run `min materialize -o out.tar image`.",
+            "Run `min net expose 8080`.",
+            "Run `min --help` to list the helper's commands.",
+        ):
+            self.assertTrue(self.check(text), text)
+
+    def test_box_as_a_noun_passes(self):
+        self.assertTrue(self.check("A min box is isolated, so run `min --help` in it."))
+
+    def test_cli_mip_reference_url_passes(self):
+        self.assertTrue(self.check("See https://minimal.dev/docs/reference/cli-mip."))
 
 
 if __name__ == "__main__":

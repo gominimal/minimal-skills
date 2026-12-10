@@ -22,7 +22,7 @@ triggers:
 lint-urls:
     uv run --project evals evals/runner.py --lint-urls
 
-# Assert the minimal README's three-command block matches minimal-setup (no LLM, no key).
+# Assert the minimal README's install and onboarding commands match minimal-setup (no LLM, no key).
 lint-parity:
     uv run --project evals evals/runner.py --lint-readme-parity
 

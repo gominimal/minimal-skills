@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import runner  # noqa: E402
 
-SEEDED_TOML = '[session]\npackages = ["base"]\n'
+SEEDED_TOML = '[defaults.session]\npackages = ["base"]\n'
 
 CASE = {
     "id": "fixture-001",

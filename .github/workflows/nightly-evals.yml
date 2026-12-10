@@ -1,5 +1,5 @@
 # Nightly eval tier: the functional suite against real Minimal installs from
-# the stable and nightly channels, plus two canaries (obsolescence, docs
+# the preview and nightly channels, plus two canaries (obsolescence, docs
 # drift). A blocking failure files (or updates) a tracking issue rather than
 # rotting in the Actions tab. Runner CLI contract: evals/SCHEMA.md.
 name: nightly-evals
@@ -80,8 +80,12 @@ jobs:
       # job, then every later claude invocation failed in ~1s and was
       # graded as a skill regression).
       max-parallel: 1
+      # The skills teach Minimal 0.8. A new release line ships on the
+      # preview channel first, while stable keeps the previous line (0.7),
+      # so preview is the channel that carries 0.8. nightly is the next
+      # line, as an early warning.
       matrix:
-        channel: [stable, nightly]
+        channel: [preview, nightly]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -123,10 +127,23 @@ jobs:
           path: evals/reports/functional-${{ matrix.channel }}.json
           if-no-files-found: ignore
       - name: Teardown Minimal (best effort)
+        # Remove every box of every project, then stop the hosts. A box in
+        # `min box list --all --json` may have a null id, so fall back to its
+        # name. `min host stop` exits 0 for a host that is not running; the
+        # host names are the first hosts of the local and local-minvmd
+        # providers, plus any host a box reported. The same verbs are in the
+        # min reference on main, so this holds on the nightly binary too.
         if: always()
+        shell: bash
         run: |
-          min session destroy --all --force || true
-          min stop --force || true
+          boxes="$(min box list --all --json 2>/dev/null || echo '[]')"
+          for box in $(jq -r '.[] | .id // .name // empty' <<<"$boxes" 2>/dev/null); do
+            min box rm --force "$box" || true
+          done
+          hosts="$(jq -r '.[].host // empty' <<<"$boxes" 2>/dev/null || true)"
+          for host in $(printf '%s\n' local0 local-minvmd0 $hosts | sort -u); do
+            min host stop --force "$host" || true
+          done
 
   obsolescence:
     # Canary: run the text tier WITHOUT installing the skills into the
