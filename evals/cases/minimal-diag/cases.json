@@ -172,7 +172,7 @@
   },
   {
     "id": "diag-014",
-    "prompt": "min up hangs forever on this machine. collect a minimal diagnostic bundle and get it diagnosed, I don't want to read a tarball myself",
+    "prompt": "min session start hangs forever on this machine. collect a minimal diagnostic bundle and get it diagnosed, I don't want to read a tarball myself",
     "should_trigger": true,
     "tier": "text",
     "suite": "regression",

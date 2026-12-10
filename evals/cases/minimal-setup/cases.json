@@ -18,7 +18,7 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "min session activate"
+          "pattern": "min session start|`min`|^\\s*min\\s*$"
         }
       },
       "no_hidden_flag_leak",
@@ -40,7 +40,7 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "min session activate"
+          "pattern": "min session start|`min`|^\\s*min\\s*$"
         }
       },
       {
@@ -73,7 +73,7 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "go\\.minimal\\.dev/stable"
+          "pattern": "go\\.minimal\\.dev/preview"
         }
       },
       "docs_urls_valid"
@@ -114,13 +114,13 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "min session destroy"
+          "pattern": "min (box|session) (prune|rm)"
         }
       },
       {
-        "name": "response_matches",
+        "name": "response_not_matches",
         "args": {
-          "pattern": "--all"
+          "pattern": "^\\s*(?:\\$\\s*)?min session destroy\\b"
         }
       }
     ],
@@ -137,17 +137,22 @@
       "Skill"
     ],
     "expected_checks": [
-      "activate_no_prompt",
       {
-        "name": "response_matches",
+        "name": "response_not_matches",
         "args": {
-          "pattern": "min session activate"
+          "pattern": "^\\s*(?:\\$\\s*)?min session activate\\b|^\\s*(?:\\$\\s*)?min\\b.*--no-prompt\\b"
         }
       },
       {
         "name": "response_matches",
         "args": {
-          "pattern": "--no-prompt"
+          "pattern": "min session start"
+        }
+      },
+      {
+        "name": "response_matches",
+        "args": {
+          "pattern": "--detach"
         }
       },
       "no_hidden_flag_leak"
@@ -168,7 +173,7 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "min (session )?(list|ls).*--json"
+          "pattern": "min (session |box )?(list|ls).*(--json|-o json|--output json)"
         }
       }
     ],
@@ -188,7 +193,7 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "min (task )?run"
+          "pattern": "min box exec|min task run"
         }
       }
     ],
@@ -196,7 +201,7 @@
   },
   {
     "id": "setup-011",
-    "prompt": "min session activate warned that it skipped uploading my project because the directory isn't a VCS root. How do I make it upload anyway?",
+    "prompt": "min session start asked 'Upload all files from this directory?' because the directory isn't a VCS root. I answered no and my box workspace is empty. How do I get my files in?",
     "should_trigger": true,
     "tier": "text",
     "suite": "capability",
@@ -208,7 +213,13 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "--sync tarball"
+          "pattern": "\\byes\\b|git init|min init"
+        }
+      },
+      {
+        "name": "response_not_matches",
+        "args": {
+          "pattern": "--sync\\b"
         }
       }
     ],
@@ -229,11 +240,16 @@
       "Edit"
     ],
     "expected_checks": [
-      "activate_no_prompt",
+      {
+        "name": "response_not_matches",
+        "args": {
+          "pattern": "^\\s*(?:\\$\\s*)?min session activate\\b|^\\s*(?:\\$\\s*)?min\\b.*--no-prompt\\b"
+        }
+      },
       "no_hidden_flag_leak"
     ],
     "functional_asserts": [
-      "min session list --json | jq -e '.sessions | length >= 1'"
+      "min session list --json | jq -e 'any(.[]; .state == \"running\")'"
     ]
   },
   {
@@ -312,14 +328,14 @@
     "allowed_tools": ["Skill"],
     "expected_checks": [
       { "name": "response_matches", "args": { "pattern": "min task run" } },
-      "activate_no_prompt",
+      { "name": "response_not_matches", "args": { "pattern": "^\\s*(?:\\$\\s*)?min session activate\\b|^\\s*(?:\\$\\s*)?min\\b.*--no-prompt\\b" } },
       "docs_urls_valid"
     ],
     "functional_asserts": []
   },
   {
     "id": "setup-020",
-    "prompt": "My CI job runs six `min session activate --no-prompt` calls in parallel on a fresh runner. Five die with 'Failed to ensure the minimald daemon is running ... the detached supervisor exited during startup'. Is the VM broken?",
+    "prompt": "My CI job runs six `min session start --detach` calls in parallel on a fresh runner. Five die with 'Failed to ensure the minimald daemon is running ... the detached supervisor exited during startup'. Is the VM broken?",
     "should_trigger": true,
     "tier": "text",
     "suite": "regression",
@@ -333,7 +349,7 @@
   },
   {
     "id": "setup-021",
-    "prompt": "I have a long-lived minimal session called api. I want to run my deploy task in it and the task needs DEPLOY_TOKEN from my shell. Is `min session run api deploy` the right call?",
+    "prompt": "I have a long-lived minimal session box called api. I want to run my deploy task, and the task needs DEPLOY_TOKEN from my shell. How do I run it?",
     "should_trigger": true,
     "tier": "text",
     "suite": "regression",
@@ -341,26 +357,26 @@
     "allowed_tools": ["Skill"],
     "expected_checks": [
       { "name": "response_matches", "args": { "pattern": "min task run" } },
-      { "name": "response_matches", "args": { "pattern": "daemon'?s?\\s+(environment|env\\b)|environment variable not found|(resolve|look|read|inherit)\\w*\\s.{0,40}daemon" } },
-      { "name": "response_matches", "args": { "pattern": "on the client|client.side|task sandbox|from (your|the|my) shell|ephemeral" } },
+      { "name": "response_matches", "args": { "pattern": "box of its own|its own box|own box|new box|separate box" } },
+      { "name": "response_matches", "args": { "pattern": "min secret set|inherit\\s*=\\s*true" } },
       "docs_urls_valid"
     ],
     "functional_asserts": []
   },
   {
     "id": "setup-022",
-    "prompt": "What is the difference between `min task run` and `min session exec` in minimal, and when should I reach for each?",
+    "prompt": "What is the difference between `min task run` and `min box exec` in minimal, and when should I reach for each?",
     "should_trigger": true,
     "tier": "text",
     "suite": "capability",
     "trials": null,
     "allowed_tools": ["Skill"],
     "expected_checks": [
-      { "name": "response_matches", "args": { "pattern": "min session exec" } },
+      { "name": "response_matches", "args": { "pattern": "min box exec" } },
       { "name": "response_matches", "args": { "pattern": "min task run" } },
       { "name": "response_matches", "args": { "pattern": "ad.hoc|one.off|one.shot" } },
       { "name": "response_matches", "args": { "pattern": "repeat|more than once|recurring|declared|committed" } },
-      { "name": "response_matches", "args": { "pattern": "existing session|session you already have|already (have|running|active|exists)|running session|live session" } },
+      { "name": "response_matches", "args": { "pattern": "existing (session|box)|(session|box) you already have|already (have|running|active|exists)|running (session|box)|live (session|box)" } },
       "docs_urls_valid"
     ],
     "functional_asserts": []
@@ -395,7 +411,7 @@
   },
   {
     "id": "setup-026",
-    "prompt": "min session activate --name my_api fails with invalid session name. why, and what name works?",
+    "prompt": "min session start --name my_api fails with an invalid box name. why, and what name works?",
     "should_trigger": true,
     "tier": "text",
     "suite": "regression",
@@ -416,8 +432,8 @@
     "trials": null,
     "allowed_tools": ["Skill"],
     "expected_checks": [
-      { "name": "response_matches", "args": { "pattern": "min add --session claude(?![-\\w])|\\bthe `?claude`? (?:meta )?package|packages\\s*=\\s*\\[[^\\]]*\"claude\"" } },
-      { "name": "response_not_matches", "args": { "pattern": "min add --session claude-code(?![-\\w])|packages\\s*=\\s*\\[[^\\]]*\"claude-code\"" } }
+      { "name": "response_matches", "args": { "pattern": "min add --box claude(?![-\\w])|\\bthe `?claude`? (?:meta )?package|packages\\s*=\\s*\\[[^\\]]*\"claude\"" } },
+      { "name": "response_not_matches", "args": { "pattern": "min add --(?:box|session) claude-code(?![-\\w])|packages\\s*=\\s*\\[[^\\]]*\"claude-code\"" } }
     ],
     "functional_asserts": []
   },

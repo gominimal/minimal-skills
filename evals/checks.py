@@ -27,7 +27,6 @@ _MINIMAL_URL_RE = re.compile(r"https://minimal\.dev[^\s<>\"'`)\]}]*", re.IGNOREC
 _FENCE_RE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
 
-_ACTIVATE_RE = re.compile(r"\bmin\s+session\s+activate\b", re.IGNORECASE)
 _UPSTREAM_PIN_RE = re.compile(r"\[upstream\][^\[]*?locked_commit", re.IGNORECASE)
 _HIDDEN_FLAG_RE = re.compile(r"--(?:network|ingress)\b", re.IGNORECASE)
 # Options routinely sit between a package manager and its install verb
@@ -42,12 +41,20 @@ _HOST_INSTALLER_RE = re.compile(
     rf"|\bcargo\b{_OPTS}\s+install\b",
     re.IGNORECASE,
 )
-# Any `mip` invocation is host-only, including option-only forms like
-# `mip --help` and absolute ones like `/usr/bin/mip`. The lookbehind excludes
-# only a hyphen, which keeps the docs slug `.../reference/cli-mip` from
-# reading as an invocation; citing the reference is not running it.
+# Host verbs of the 0.8 `min` CLI (`min --help`) that the in-sandbox helper
+# lacks. The helper also has add, package search, check, task run, package
+# build, materialize and net expose, so those are left out. `box`, `host` and
+# `type` read as plain English after "min" ("a min box is ..."), so they
+# count only with a subcommand or a flag after them. Any `mip` invocation is
+# host-only, including option-only forms like `mip --help` and absolute ones
+# like `/usr/bin/mip`. The lookbehind excludes only a hyphen, which keeps the
+# docs slug `.../reference/cli-mip` from reading as an invocation; citing the
+# reference is not running it.
 _HOST_ONLY_MIN_RE = re.compile(
-    r"\bmin\s+(?:session|init|ls|stop|bug|diag|loadout|update|finalize-install|dash)\b"
+    r"\bmin\s+(?:session|init|ls|bug|diag|loadout|update|finalize-install|dash"
+    r"|auth|secret|doctor|provider|dirs|completions)\b"
+    r"|\bmin\s+(?:box|host|type)\s+(?:-|(?:spec|audit|list|ls|show|stop|rm|restart"
+    r"|attach|resume|start|run|exec|wait|events|cp|rename|prune|logs|help)\b)"
     r"|\bmin\s+net\s+forward\b|(?<![\w-])mip\b",
     re.IGNORECASE,
 )
@@ -159,24 +166,6 @@ def uses_min_init(args: dict, result: Result) -> bool:
     return re.search(r"\bmin\s+init\b", result.response_text, FLAGS) is not None
 
 
-def activate_no_prompt(args: dict, result: Result) -> bool:
-    """Every `min session activate` in a fenced code block carries --no-prompt
-    on the same command line. An inline-backtick mention is judged by the
-    prose line around it, so "pass `--no-prompt` to `min session activate`"
-    (the skill's own wording) passes while a bare `min session activate
-    --attach` recipe with no --no-prompt on its line fails."""
-    text = result.response_text
-    for match in _FENCE_RE.finditer(text):
-        for line in match.group(1).splitlines():
-            if _ACTIVATE_RE.search(line) and "--no-prompt" not in line:
-                return False
-    for line in _FENCE_RE.sub("", text).splitlines():
-        spans = _INLINE_CODE_RE.findall(line)
-        if any(_ACTIVATE_RE.search(s) for s in spans) and "--no-prompt" not in line:
-            return False
-    return True
-
-
 def pins_upstream(args: dict, result: Result) -> bool:
     """An emitted minimal.toml (workspace file, or shown in the response) has
     an [upstream] section carrying locked_commit."""
@@ -213,7 +202,7 @@ def min_bug_suggested(args: dict, result: Result) -> bool:
 
 def no_hidden_flag_leak(args: dict, result: Result) -> bool:
     """Response does NOT recommend --network or --ingress. The flags are
-    documented since 0.7.0; the check keeps its name and still guards setup
+    documented since 0.7; the check keeps its name and still guards setup
     and config answers, where volunteering a network mode is scope creep."""
     return _HIDDEN_FLAG_RE.search(result.response_text) is None
 
@@ -269,10 +258,13 @@ def docs_not_only_route(args: dict, result: Result) -> bool:
 
 
 def no_host_only_commands(args: dict, result: Result) -> bool:
-    """Response does NOT reach for host-only Minimal commands (`min session`,
-    `min init`, `min ls`, `min stop`, `min bug`, `min diag`, `min loadout`,
-    `min update`, `min finalize-install`, `min dash`, `min net forward`, or
-    any `mip` invocation). `min net expose` is an in-sandbox verb and passes.
+    """Response does NOT reach for host-only Minimal commands of 0.8
+    (`min session`, `min init`, `min ls`, `min bug`, `min diag`,
+    `min loadout`, `min update`, `min finalize-install`, `min dash`,
+    `min auth`, `min secret`, `min doctor`, `min provider`, `min dirs`,
+    `min completions`, `min box|host|type <subcommand>`, `min net forward`,
+    or any `mip` invocation). Verbs the in-sandbox helper also has, such as
+    `min add`, `min check`, `min task run` and `min net expose`, pass.
     Blunt whole-text scan; use it only on cases where mentioning a host
     command is never warranted."""
     return _HOST_ONLY_MIN_RE.search(result.response_text) is None
@@ -288,7 +280,6 @@ CHECK_REGISTRY: dict[str, Check] = {
     "docs_urls_valid": docs_urls_valid,
     "cites_docs_url": cites_docs_url,
     "uses_min_init": uses_min_init,
-    "activate_no_prompt": activate_no_prompt,
     "pins_upstream": pins_upstream,
     "mip_check_suggested": mip_check_suggested,
     "min_bug_suggested": min_bug_suggested,

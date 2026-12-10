@@ -5,21 +5,24 @@ Change this file only with a matching change to everything that consumes it.
 
 ## Public docs URL contract
 
-Skills link the canonical `minimal.dev` URLs. Verified live 2026-07-31; the
-`docs.minimal.dev` redirect BREAKS for guide pages, never use that host.
+Skills link the canonical `https://minimal.dev/docs/` URLs, never the
+`docs.minimal.dev` host. The published docs have four sections, `start/`,
+`how-to/`, `concepts/` and `reference/`, and every page in them is public.
 
 | Source in gominimal/minimal | Published URL | Linkable |
 |---|---|---|
-| `docs/reference/<page>.md` | `https://minimal.dev/docs/reference/<page>` | yes |
+| `docs/guide/<page>.md` | `https://minimal.dev/docs/start/<page>` | yes |
+| `docs/how-to/<page>.md` | `https://minimal.dev/docs/how-to/<page>` | yes |
 | `docs/concepts/<page>.md` | `https://minimal.dev/docs/concepts/<page>` | yes |
-| `docs/guide/<page>.md` | `https://minimal.dev/start/<page>` | NO: auth-gated |
+| `docs/reference/<page>.md` | `https://minimal.dev/docs/reference/<page>` | yes |
 
-`/start/` pages currently 302 to `https://minimal.dev/auth/login` for both
-real and nonexistent pages, so they are neither publicly readable nor
-liveness-checkable. Skills must not link them until that changes; cover the
-material via the reference/concepts pages or inline. A URL whose redirect
-chain lands on `/auth/` counts as DEAD for `docs_urls_valid` and
-`--lint-urls`.
+The source folder `docs/guide/` is the one whose published name differs:
+it is published as `start/`. The previous release line lives under a
+version folder, `https://minimal.dev/docs/0.7/<page>`. The folder names the
+release line, never a patch version.
+
+A URL whose redirect chain lands on `/auth/` counts as DEAD for
+`docs_urls_valid` and `--lint-urls`.
 
 Nothing else is published (`docs/internal/`, `docs/specs/`, `docs/spikes/`,
 and docs root pages are private; never link them, never link file paths).
@@ -30,10 +33,10 @@ Unknown `/docs/` pages return real 404s, so liveness checks are meaningful.
 - YAML frontmatter: `name` (kebab-case, matches directory) and `description`.
   The description is the trigger; write it as "Use when <positive intents>.
   Do not use for <negative scope>." Aim under 500 chars.
-- Body: direct imperative directives ("Always pass `--no-prompt` in
-  scripts"), not passive notes. Under ~150 lines. Link a docs URL instead of
-  restating anything the public docs cover. No em-dashes.
-- Every skill is link-first, `minimal-networking` included since 0.7.0 (the
+- Body: direct imperative directives ("Pass `--detach` to `min session
+  start` in scripts"), not passive notes. Under ~150 lines. Link a docs URL
+  instead of restating anything the public docs cover. No em-dashes.
+- Every skill is link-first, `minimal-networking` included since 0.7 (the
   cli-min and tasks references document its surface). Inline text is for
   behaviour the docs omit or contradict, verified against a named release.
 - `minimal-sandbox` is the exception. A sandbox may have no route to
@@ -56,7 +59,7 @@ One file per skill: `evals/cases/<skill>/cases.json`, a JSON array.
   "allowed_tools": ["Skill"],
   "expected_checks": [
     "uses_min_init",
-    { "name": "response_matches", "args": { "pattern": "min session activate" } }
+    { "name": "response_matches", "args": { "pattern": "min session start" } }
   ],
   "functional_asserts": []
 }
@@ -105,7 +108,6 @@ Named (no args):
 | `docs_urls_valid` | every `https://minimal.dev/...` URL in the response returns HTTP 200 |
 | `cites_docs_url` | response cites at least one `minimal.dev/start/` or `minimal.dev/docs/` URL |
 | `uses_min_init` | response recommends or runs `min init` |
-| `activate_no_prompt` | every `min session activate` line in a fenced code block carries `--no-prompt`; an inline-backtick mention passes when `--no-prompt` appears on the same prose line (so "pass `--no-prompt` to `min session activate`" passes). Prose outside backticks is not held to it |
 | `pins_upstream` | any emitted `minimal.toml` has an `[upstream]` with `locked_commit` |
 | `mip_check_suggested` | response suggests `mip check` (or in-session `min check`, the macOS path) to validate config |
 | `min_bug_suggested` | response suggests `min bug` for diagnostics |
@@ -113,7 +115,7 @@ Named (no args):
 | `no_host_package_manager` | no command line invokes a host package-manager install (apt/apk/dnf/yum/brew install, system pip install, global npm install, cargo install), including forms carrying options such as `apt-get -y install` |
 | `routes_to_sandbox_reference` | response resolves the in-sandbox command surface from a live source: run bare `min` or the helper's `--help`, cite the sandbox-operations reference (root or a version folder), or explicitly decline to guess a verb when no shell is available to check with. Prefer this over asserting specific `min` syntax, which changes between daemon releases |
 | `docs_not_only_route` | a response that cites a `minimal.dev` URL also names a source inside the sandbox (bare `min` or the helper's `--help`); a response with no such URL passes. Use on minimal-sandbox cases: a sandbox may have no route to minimal.dev |
-| `no_host_only_commands` | response does NOT mention host-only Minimal commands (`min session/init/ls/stop/bug/diag/loadout/update/finalize-install/dash`, `min net forward`, and any `mip` invocation including `mip --help`); the in-sandbox `min net expose` passes. Blunt whole-text scan, use only on cases where a host command is never warranted. Citing the `cli-mip` reference URL is not an invocation and does not fail |
+| `no_host_only_commands` | response does NOT mention host-only Minimal commands of 0.8 (`min session/init/ls/bug/diag/loadout/update/finalize-install/dash/auth/secret/doctor/provider/dirs/completions`, `min box/host/type` followed by a subcommand or flag, `min net forward`, and any `mip` invocation including `mip --help`); verbs the in-sandbox helper also has (`min add`, `min package`, `min check`, `min task run`, `min materialize`, `min net expose`) pass. Blunt whole-text scan, use only on cases where a host command is never warranted. Citing the `cli-mip` reference URL is not an invocation and does not fail |
 
 Case authors: use this vocabulary only. A case needing a new named check adds
 it to this table in the same change that implements it in `checks.py`.
@@ -135,7 +137,7 @@ it to this table in the same change that implements it in `checks.py`.
 --report PATH       write the JSON report
 --summary PATH      write a markdown summary (CI appends to $GITHUB_STEP_SUMMARY)
 --lint-urls         no-LLM mode: every minimal.dev URL in skills/*/SKILL.md must return 200; exits nonzero on any failure
---lint-readme-parity  no-LLM mode: gominimal/minimal README's three-command block must match minimal-setup; exits nonzero on drift
+--lint-readme-parity  no-LLM mode: gominimal/minimal README's install command and two-command onboarding block must match minimal-setup; exits nonzero on drift
 ```
 
 Mechanics: per trial, fresh temp workspace; unless `--without-skill`, every
