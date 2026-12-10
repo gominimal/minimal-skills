@@ -58,7 +58,9 @@ _LOCAL_HELPER_SOURCE_RE = re.compile(
     r"|\bmin\b[^\n]{0,60}\b(?:no|without|zero)\b[^\n]{0,20}\b(?:arg|argument|subcommand|flag)"
     r"|\brun\b[^\n]{0,20}`?min`?[^\n]{0,20}\b(?:first|alone|by itself)\b"
     r"|\brun\b[^\n]{0,10}`min`[^\n]{0,20}\b(?:list|see|show)"
-    r"|`?\bmin`?(?:\s+<?[\w-]+>?){0,3}\s+--help\b"
+    # At most one word between `min` and `--help`: after a task name `--help`
+    # goes to the task, which then runs.
+    r"|`?\bmin`?(?:\s+(?:<[^>\n]+>|[\w-]+))?\s+--help\b"
     r"|--help`?\s+(?:straight\s+|right\s+|directly\s+)?(?:to|after)\s+(?:`min`|(?:the|a|that|each)\s+(?:command|helper))",
     FLAGS,
 )

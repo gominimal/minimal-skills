@@ -54,6 +54,9 @@ class RoutesToSandboxReferenceTest(unittest.TestCase):
     def test_recited_syntax_beside_another_help_fails(self):
         self.assertFalse(self.check("Run `min add ripgrep`, then see `cargo --help`."))
 
+    def test_help_after_a_task_name_fails(self):
+        self.assertFalse(self.check("Run `min run build --help`."))
+
     def test_recited_syntax_with_loose_help_fails(self):
         self.assertFalse(self.check("Run `min install ripgrep` (try --help if it fails)."))
 
