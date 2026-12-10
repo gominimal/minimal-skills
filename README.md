@@ -55,10 +55,11 @@ runner CLI is [evals/SCHEMA.md](evals/SCHEMA.md); the methodology follows
   skills not installed. When the bare model passes everywhere, a skill has
   stopped paying rent and should be slimmed or retired.
 - **Docs-drift canary** (nightly): the published `minimal.dev` pages the
-  skills link are hashed and compared to `evals/docs-snapshots.json`. A
-  changed page raises a warning and opens a re-baseline pull request, so the
-  skill gets re-checked against it before the merge. The job fails only when
-  a page cannot be fetched or the pull request cannot be opened.
+  skills link are hashed and compared to `evals/docs-snapshots.json`. When a
+  page changes, the job raises a warning and opens a re-baseline pull
+  request, so the skill gets re-checked against the page before the merge.
+  The job fails only when a page cannot be fetched or the pull request
+  cannot be opened.
 
 Failures of blocking nightly jobs open or update a single tracking issue.
 
@@ -119,8 +120,8 @@ justfile              local dev-loop recipes
 
 - Skills link the published docs at `minimal.dev` instead of restating them;
   the URL contract lives in [evals/SCHEMA.md](evals/SCHEMA.md).
-- The skills describe Minimal 0.8, on the `preview` channel. A 0.7 install
-  reads https://minimal.dev/docs/0.7 instead.
+- The skills describe Minimal 0.8, on the `preview` channel. For a 0.7
+  install, read https://minimal.dev/docs/0.7 instead.
 - Behavior claims are checked against a real install of that release, and
   anything the reference documents is linked rather than restated. Where the running `min` and the published docs disagree, the
   skill states what the running `min` does.

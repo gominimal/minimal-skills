@@ -36,7 +36,7 @@ DEFAULT_SKILL_PATH = str(REPO_ROOT / "skills" / "minimal-setup" / "SKILL.md")
 ALLOWED_URL_PREFIX = "https://raw.githubusercontent.com/gominimal/minimal/"
 
 _HEADING_RE = re.compile(r"^###[ \t]+(Start in \S+ commands)[ \t]*$", re.MULTILINE)
-# Any fenced block, whatever its language tag.
+# Matches any fenced block, whatever its language tag.
 _FENCE_RE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
 _INSTALL_HEADING_RE = re.compile(r"^##[ \t]+Install[ \t]*$", re.MULTILINE)
 _ONBOARD_HEADING_RE = re.compile(r"^##[ \t]+Onboard a project[ \t]*$", re.MULTILINE)
@@ -47,16 +47,17 @@ _ONBOARD_VERBS = ("min auth login", "min")
 # An install URL has the shape `go.minimal.dev/<channel>/<origin>`, and the
 # comparison ignores both segments. The origin names where the command was
 # copied from (the README uses `gh`, the skill `skill`) and changes only how
-# the fetch is counted. The channel differs on purpose for now: the skills
+# the fetch is counted. The channel differs on purpose for now. The skills
 # teach 0.8, which ships on the preview channel, while the upstream README
-# stays on the stable channel until it moves to preview. Quotes around the
-# URL are dropped too, since the README single-quotes it and the skill does
-# not.
+# stays on the stable channel until it moves to preview. The comparison also
+# drops quotes around the URL, since the README single-quotes it and the
+# skill does not.
 _INSTALL_URL_RE = re.compile(
     r"""(['"]?)(https://go\.minimal\.dev)(?:/[A-Za-z0-9._-]+){0,2}/?\1(?=\s|$)"""
 )
-# The skill's own install command, channel and origin included. Checked apart
-# from the comparison, which ignores both.
+# The skill's own install command, channel and origin included.
+# skill_origin_problem() checks it apart from the comparison, which ignores
+# both.
 SKILL_INSTALLER = (
     'curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/preview/skill | sh'
 )
@@ -159,9 +160,9 @@ def skill_origin_problem(installer: str) -> str | None:
 def compare(readme: list[str], skill: list[str]) -> list[str]:
     """Human-readable diff lines; an empty list means parity.
 
-    Commands are compared with the install URL unquoted and its channel and
-    origin segments removed, so the README's `'https://go.minimal.dev/stable/gh'`
-    and the skill's `https://go.minimal.dev/preview/skill` are the same command.
+    The comparison unquotes the install URL and removes its channel and
+    origin segments, so the README's `'https://go.minimal.dev/stable/gh'` and
+    the skill's `https://go.minimal.dev/preview/skill` are the same command.
     """
     diffs: list[str] = []
     for i in range(max(len(readme), len(skill))):

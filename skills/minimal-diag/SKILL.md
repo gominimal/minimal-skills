@@ -24,7 +24,7 @@ it only when the question is whether that log was tampered with.
 ## Invocation
 
 Run `min bug` in the project directory, or pass `-C <dir>`. The bundle
-records the project it was taken in. `min bug` is a host command. The `min`
+records the project `min bug` ran in. `min bug` is a host command. The `min`
 inside a box is a separate helper with no `bug` or `diag`, so from a box,
 have the user run it on the host (minimal-sandbox skill). It writes
 `minimal-diag-<timestamp>.tar.zst` to the current directory. Flags:
@@ -60,11 +60,11 @@ collector that fails or times out becomes an entry in the bundle's
 The bundle contains host system facts, log tails, redacted config, state
 listings, the terminal `min bug` ran on (`host/terminal.json`), the project
 (`project/project.json`), and a `manifest.json` of any collector that
-failed. `host/telemetry.json` records the telemetry settings, and with
-telemetry on the bundle also holds the newest spool files, redacted.
+failed. `host/telemetry.json` records the telemetry settings. When
+telemetry is on, the bundle also holds the newest spool files, redacted.
 
-Reassure users before they share it. Values that look like secrets, such as
-tokens, are redacted. Environment variables appear by name only, except a
+Reassure users before they share it. `min bug` redacts values that look like
+secrets, such as tokens. Environment variables appear by name only, except a
 short allowlist (`HOME`, `PATH`, `SHELL`, `TERM`, `RUST_LOG` and the
 `XDG_` and `MINIMAL_` names, among others) that keeps its values. Box and
 project files appear as name and size listings, never their contents. The
@@ -119,7 +119,7 @@ description of your log files.
 
 The upload needs no authentication: no account, no token, no login, and
 nothing to set up first. It sends the bundle and the `--context` text and
-nothing that identifies the user. That is about the request only: the
+nothing that identifies the user. That is about the request only. The
 bundle still carries host facts, log tails
 and state listings, and the `--context` text is whatever the user wrote, so
 either can identify a person or project. If the CLI cannot reach the portal,

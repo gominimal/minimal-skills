@@ -18,8 +18,8 @@ exec = "railway up --environment %{env}"
 
 `min task run greeter --name world` fills `%{name}`. The schema lists the
 accepted arg types. A `default` is always a TOML string, such as
-`default = "3"` for a number. Every command string is a Nickel string, so a
-literal `%{` is written `%{"%"}{`.
+`default = "3"` for a number. Every command string is a Nickel string, so
+you write a literal `%{` as `%{"%"}{`.
 
 ## exec vs bash vs echo
 
@@ -43,27 +43,28 @@ packages = ["postgresql-client"]         # Only this task gets psql.
 env_vars.RAILS_ENV = "test"              # Fixed value.
 env_vars.TEST_SHARD = { inherit = true }  # From the shell that runs
                                          # `min task run`.
-# Every declared name, fixed or inherited, is checked against [vars] in
+# min checks every declared name, fixed or inherited, against [vars] in
 # user_policy.toml. At a terminal min asks once per name. Without one, the
 # name must already match `allow`. See the user-policy page.
 state_key = "integration"                # Cache state across runs.
 inherit_cwd = true                       # Start where invoked, not repo root.
 
 [[tasks.integration.file_exports]]
-path = "coverage/report.html"            # Copied back to the project when the task ends.
+path = "coverage/report.html"            # Copied to the project when the task ends.
 ```
 
 User policy: https://minimal.dev/docs/reference/user-policy
 
 `min task run` uploads a copy of the project to `/workbench` in the task's
 box. A file the task writes stays in the box unless `file_exports` names
-it. `patches` copies nothing from the host under `min task run`: a `~/` path
-there names the box's home, and an absolute path refuses the run with exit
-code 3. Host paths in `patches` apply only under `mip run` on a Linux host,
-judged by the `[patches]` section of your user policy.
+it. `patches` copies nothing from the host under `min task run`. A `~/`
+path there names the box's home, and `min task run` refuses an absolute path
+with exit code 3. Host paths in `patches` apply only under `mip run` on a
+Linux host, and the `[patches]` section of your user policy decides which
+ones apply.
 
 Never map a credential store such as `~/.aws`, `~/.ssh`, or `~/.netrc` into
-a task: every command the task runs can read it. An inherited env var is
+a task. Every command the task runs can read it. An inherited env var is
 readable the same way, so do not inherit a token. Name its service in
 `network.uses`, or declare it in a `secrets` table:
 https://minimal.dev/docs/how-to/secrets-and-services
@@ -73,7 +74,7 @@ https://minimal.dev/docs/how-to/secrets-and-services
 ```toml
 [tasks.offline-check]
 exec = ["cargo", "test", "--offline"]
-network.mode = "none"                    # No network for this task's box.
+network.mode = "none"                    # This task's box gets no network.
 ```
 
 A task with no `mode` runs in `host_ip`. On a VM-backed host, every macOS
@@ -81,8 +82,8 @@ host included, `min task run` refuses `own_ip`.
 
 ## Interactive shells and TUIs
 
-A task cannot be interactive: `interactive = true` on a task fails the load
-with exit code 3. Declare the shell or TUI as a session entry:
+A task cannot be interactive. A task that sets `interactive = true` fails to
+load with exit code 3. Declare the shell or TUI as a session entry:
 
 ```toml
 [sessions.tui]

@@ -25,14 +25,14 @@ guessing.
 
 `--network <none|host_ip|own_ip>` on `min session start` or `min box start`.
 Without the flag, the box takes the entry's `network.mode` in `minimal.toml`,
-else `host_ip`. `host_ip` shares the network of the machine `minimald` runs
-on. On macOS and `--provider local-minvmd`, that is the VM's network. `own_ip`
-gives the box its own address and network namespace, and it is the only mode
-that takes `--ingress`. `none` has no network. Write the underscore
-spellings; `no-net`, `host-net` and `own-ip` still work but print a hint.
-Network and rules are fixed when the box starts: to change them, start a new
-box. `min box show <box> --network` prints what a box ended up with,
-including ports published at runtime.
+or `host_ip` when the entry sets none. `host_ip` shares the network of the
+machine `minimald` runs on. On macOS and `--provider local-minvmd`, that is
+the VM's network. `own_ip` gives the box its own address and network
+namespace, and it is the only mode that takes `--ingress`. `none` has no
+network. Write the underscore spellings; `no-net`, `host-net` and `own-ip`
+still work but print a hint. A box keeps the network and rules it started
+with. To change them, start a new box. `min box show <box> --network` prints
+what a box ended up with, including ports published at runtime.
 
 ## See a dev server running in a box
 
@@ -43,7 +43,7 @@ Choose by what the user already has:
   `127.0.0.1:<port>` inside the box, so a localhost-only bind works, needs
   no restart and nothing installed in the box, and stays in the foreground
   until Ctrl-C. A `<local>` of `0` picks a free port. Offer this first. It
-  does not resume a stopped box: `min box resume --detach <box>` does.
+  does not resume a stopped box. `min box resume --detach <box>` does that.
 - **The name route:** `http://<box>.min.internal:<port>/`. The start result
   line and the `BOX NAMES` row of `min ls -o wide` say how a name opens on
   this machine. Either it opens at its name, or the line says to open it
@@ -56,9 +56,9 @@ Choose by what the user already has:
 - **`own_ip` box:** publish ports. `--ingress <ext>:<int>` at start, or
   `network.ingress` in the entry, puts the port on `<address>:<ext>` on the
   host. `<address>` is the box's `ADDRESS` in `min ls -o wide`
-  (`loopback_address` in `-o json`). Before `min finalize-install` every box
-  stands at `127.0.0.1`; after it, a box stands at its own reserved local
-  address and its name resolves to it. The server must bind all addresses
+  (`loopback_address` in `-o json`). Before `min finalize-install`, every box
+  uses `127.0.0.1`. After it, each box has its own reserved local address,
+  and its name resolves to that address. The server must bind all addresses
   (`0.0.0.0`, `--host` for Vite and Astro). `--dynamic-ingress allow
   --dynamic-range <lo-hi>` lets the box publish later: `min net expose
   <port>` inside it, or any listener inside the range is published on its
@@ -86,12 +86,13 @@ declare the same host port.
   VM-backed host enforces the rules of all running `host_ip` boxes together,
   so one can reach what another allows. On Linux with the `local` provider,
   a host with the classifier from `min finalize-install` refuses a `host_ip`
-  box with rule lists, and a host without it runs the box unenforced. Use
-  `own_ip` when the rules matter.
+  box with rule lists. A host without the classifier runs the box and does
+  not enforce its rules. Use `own_ip` when the rules matter.
 - When a tool fails behind an allow list, `min box show <box> --network`
   lists the names the box looked up and was refused.
-- `min task run` takes `--network` and the egress flags, else the task's
-  `network.mode`, else `host_ip`. It refuses `own_ip` on a VM-backed host,
+- `min task run` takes `--network` and the egress flags. Without
+  `--network`, it uses the task's `network.mode`, or `host_ip` when the task
+  sets none. It refuses `own_ip` on a VM-backed host,
   which every macOS host is. `min run <task>` inside a box takes that box's
   mode (tasks reference above).
 
@@ -136,7 +137,7 @@ declare the same host port.
   replaces it.
 - Own-address boxes take addresses from `100.64.0.0/16`. A VPN in
   `100.64.0.0/10`, such as Tailscale, can break their connections.
-- No IPv6 path. `min net expose --public` is refused on every host, so for a
-  public URL bring your own tunnel (cloudflared, ngrok) pointed at a
+- Minimal has no IPv6 path. Every host refuses `min net expose --public`, so
+  for a public URL bring your own tunnel (cloudflared, ngrok) pointed at a
   forwarded or published port. Do not tunnel the proxy port itself, which
   reaches every box by name.

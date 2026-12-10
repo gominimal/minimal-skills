@@ -16,8 +16,8 @@ Skills link the canonical `https://minimal.dev/docs/` URLs, never the
 | `docs/concepts/<page>.md` | `https://minimal.dev/docs/concepts/<page>` | yes |
 | `docs/reference/<page>.md` | `https://minimal.dev/docs/reference/<page>` | yes |
 
-The source folder `docs/guide/` is the one whose published name differs:
-it is published as `start/`. The previous release line lives under a
+Only the source folder `docs/guide/` has a different published name,
+`start/`. The previous release line lives under a
 version folder, `https://minimal.dev/docs/0.7/<page>`. The folder names the
 release line, never a patch version.
 
