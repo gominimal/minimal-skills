@@ -1,5 +1,5 @@
-"""Tests for evals/readme_parity.py. Plain unittest: pytest is not configured
-in evals/pyproject.toml.
+"""Tests for evals/readme_parity.py. They use plain unittest,
+because evals/pyproject.toml does not configure pytest.
 
 Run with: uv run --project evals python -m unittest evals.test_readme_parity -v
 (or `python3 evals/test_readme_parity.py` from the evals/ directory).

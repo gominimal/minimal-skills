@@ -8,10 +8,10 @@ description: "Use when writing or editing minimal.toml, adding a package to a pr
 These skills describe Minimal 0.8. On a 0.7 install, read
 https://minimal.dev/docs/0.7 instead.
 
-`minimal.toml` is the declarative config for Minimal: the package/build plane
-(`mip` CLI) and the entries that `min` starts boxes from. In 0.8 every
-session and task is a box, and each `[sessions.<name>]`, `[tasks.<name>]` or
-`[boxes.<name>]` table is an entry.
+`minimal.toml` is the declarative config for Minimal. The `mip` CLI reads
+its package and build sections, and `min` starts boxes from its entries. In
+0.8 every session and task is a box, and each `[sessions.<name>]`,
+`[tasks.<name>]` or `[boxes.<name>]` table is an entry.
 
 Read the schema rather than reproducing it from memory. Keys, types, and
 section names change between releases, and a config written from a
@@ -40,13 +40,13 @@ These are conventions and the traps that most often break a config:
 - **Never run `min update` or `mip update` as a side effect** of other work.
   Each re-resolves `branch` to its current HEAD and rewrites `locked_commit`
   in place for the upstream and every sideload that names a branch. Run one
-  only when the user explicitly asks for new pins, and tell them to expect a
-  diff on those fields. An unexplained `locked_commit` change in a diff is
-  usually this.
+  only when the user asks for new pins, and tell them to expect a diff on
+  those fields. An unexplained `locked_commit` change in a diff usually comes
+  from one of these commands.
 - **Always validate after any change**, whether you hand-edited the file or
   a CLI wrote it, and fix everything the check reports. `mip check` checks
   packages and stacks. The full `mip` CLI is Linux-only and does not exist on
-  macOS installs; from inside a box on any platform, the in-box `min check`
+  macOS installs. From inside a box on any platform, the in-box `min check`
   is the equivalent. On the host, `min box spec <entry>` expands one entry,
   names the table that set each value, and refuses an entry that does not
   load.
@@ -82,10 +82,10 @@ These are conventions and the traps that most often break a config:
   table.
 - **Read an unknown-field warning as a nesting error first.** The
   `help: do you need to update to a newer version of minimal?` line appended
-  to it is a blanket suffix; upgrading usually fixes nothing. Check the key's
-  nesting against the schema instead. Lifecycle hooks are the common trap: a
-  loadout declares `[[lifecycle_hooks]]` at the top level, a project
-  `[[defaults.session.lifecycle_hooks]]` or
+  to it is a blanket suffix. Upgrading usually fixes nothing. Check the key's
+  nesting against the schema instead. Lifecycle hooks are the common trap. A
+  loadout declares `[[lifecycle_hooks]]` at the top level, and a project
+  declares `[[defaults.session.lifecycle_hooks]]` or
   `[[sessions.<name>.lifecycle_hooks]]`. The warning repeats once per
   decode, so one box start prints it several times for a single mistake.
 - **Scaffold before hand-authoring.** `min init` inspects the source tree,
@@ -108,24 +108,25 @@ judgement call the schema cannot make for you:
 | Tool one named session needs | `[sessions.<name>] packages` |
 | Tool exactly one task needs | `[tasks.<name>] packages` |
 
-`min add` writes some of these instead of by hand: `--box` writes
-`[defaults.session]`, `--build` and `--runtime` write `[stack]`, and
-`--task <name>` writes an existing task. Whichever way it is written, it
-belongs in the committed config, not installed ad hoc. A package that exists
-only in your box works for you and fails for everyone else.
+`min add` writes some of these for you. `--box` writes `[defaults.session]`,
+`--build` and `--runtime` write `[stack]`, and `--task <name>` writes an
+existing task. Either way, the package belongs in the committed config. Do
+not install it ad hoc. A package that exists only in your box works for you
+and fails for everyone else.
 
 ## Out of scope
 
 - Box and session lifecycle and host CLI usage (start, attach, stop,
-  remove) belong to the minimal-setup skill; working from inside a box
+  remove) belong to the minimal-setup skill. Working from inside a box
   belongs to minimal-sandbox. Defer to them.
 - This skill covers Minimal config only, not Cargo.toml, package.json, or
   other ecosystems' manifests.
 
 ## References
 
-Worked examples, to show how the pieces compose in a real project. They are
-illustrations, not a schema; the reference table above is authoritative.
+These worked examples show how the pieces compose in a real project. They
+illustrate and do not replace the schema. The reference table above is
+authoritative.
 
 - `references/minimal-toml-rust.md`: annotated Rust project config.
 - `references/minimal-toml-node.md`: annotated pnpm/Node project config.

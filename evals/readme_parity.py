@@ -3,13 +3,12 @@
 
 The README's install command and "Start in two commands" block, and the
 minimal-setup skill's install and onboarding steps, describe the same
-commands in two different repositories. Nothing keeps them in sync
-automatically, so this is a static canary: if either side drifts, this
-check fails instead of the skill quietly teaching a stale (or made-up)
-command.
+commands in two different repositories. No automation keeps them in sync,
+so this static canary fails when either side drifts. Without it, the skill
+would go on teaching a stale (or made-up) command.
 
-Stdlib only, mirroring evals/docs_hash.py: this runs in the lint-urls job
-with no guarantee of installed dependencies.
+The script uses only the stdlib, like evals/docs_hash.py, because it runs in
+the lint-urls job with no guarantee of installed dependencies.
 """
 from __future__ import annotations
 
@@ -30,9 +29,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SKILL_PATH = str(REPO_ROOT / "skills" / "minimal-setup" / "SKILL.md")
 # This check's whole claim is "the README on the gominimal/minimal branch the
 # skills target (release/0.8.x while they teach 0.8) still lists these
-# commands".
-# Fetching (or following a redirect to) anything else would compare the
-# skill against a document it never actually read.
+# commands". Fetching (or following a redirect to) anything else would
+# compare the skill against a document it never read.
 ALLOWED_URL_PREFIX = "https://raw.githubusercontent.com/gominimal/minimal/"
 
 _HEADING_RE = re.compile(r"^###[ \t]+(Start in \S+ commands)[ \t]*$", re.MULTILINE)
@@ -42,7 +40,7 @@ _INSTALL_HEADING_RE = re.compile(r"^##[ \t]+Install[ \t]*$", re.MULTILINE)
 _ONBOARD_HEADING_RE = re.compile(r"^##[ \t]+Onboard a project[ \t]*$", re.MULTILINE)
 _NEXT_H2_RE = re.compile(r"^##[ \t]+\S", re.MULTILINE)
 _BACKTICK_RE = re.compile(r"`([^`\n]+)`")
-# Order matters: this is also the order the onboarding steps present them in.
+# Order matters. This is also the order the onboarding steps present them in.
 _ONBOARD_VERBS = ("min auth login", "min")
 # An install URL has the shape `go.minimal.dev/<channel>/<origin>`, and the
 # comparison ignores both segments. The origin names where the command was
@@ -79,7 +77,7 @@ def _fence_lines(block: str) -> list[str]:
 
 
 def _installer(text: str, where: str) -> str:
-    """First command of the first fenced block under '## Install'."""
+    """Return the first command of the first fenced block under '## Install'."""
     install_match = _INSTALL_HEADING_RE.search(text)
     if not install_match:
         raise ValueError(f"no '## Install' heading found in {where}")
@@ -95,9 +93,9 @@ def _installer(text: str, where: str) -> str:
 def readme_commands(text: str) -> list[str]:
     """[installer, *commands of the first fenced block under 'Start in ... commands'].
 
-    The heading's stated count is not enforced here (a README that says "two
-    commands" while listing three is a drift for main() to report, not a
-    reason for this extractor to give up).
+    This extractor does not enforce the heading's stated count. A README that
+    says "two commands" while listing three is a drift for main() to report,
+    and the extractor still returns its commands.
     """
     installer = _installer(text, "the README")
     heading_match = _HEADING_RE.search(text)
@@ -135,14 +133,14 @@ def skill_commands(text: str) -> list[str]:
             "the '## Onboard a project' section is missing backticked "
             "command(s): " + ", ".join(repr(m) for m in missing)
         )
-    # The skill's steps fix the order (sign in, then start); the prose may
+    # The skill's steps fix the order: sign in, then start. The prose may
     # mention them in any order, so emit them in _ONBOARD_VERBS order rather
     # than in order of first appearance.
     return [installer, *[verb for verb in _ONBOARD_VERBS if verb in found]]
 
 
 def comparable(command: str) -> str:
-    """The command with its go.minimal.dev URL unquoted and reduced to the host."""
+    """Return the command with its go.minimal.dev URL unquoted, host only."""
     return _INSTALL_URL_RE.sub(r"\2", command)
 
 
@@ -151,14 +149,14 @@ def skill_origin_problem(installer: str) -> str | None:
     if installer == SKILL_INSTALLER:
         return None
     return (
-        f"minimal-setup skill installs with {installer!r}; it should be "
+        f"minimal-setup skill installs with {installer!r}. It should be "
         f"{SKILL_INSTALLER!r}, the https URL with the preview channel and "
         'the skill origin, --proto "=https" and --tlsv1.2'
     )
 
 
 def compare(readme: list[str], skill: list[str]) -> list[str]:
-    """Human-readable diff lines; an empty list means parity.
+    """Return human-readable diff lines. An empty list means parity.
 
     The comparison unquotes the install URL and removes its channel and
     origin segments, so the README's `'https://go.minimal.dev/stable/gh'` and
@@ -177,11 +175,11 @@ def compare(readme: list[str], skill: list[str]) -> list[str]:
             )
         elif r is None:
             diffs.append(
-                f"command {i + 1}: minimal-setup skill runs {s!r}, missing from the README block"
+                f"command {i + 1}: minimal-setup skill runs {s!r}, which the README block lacks"
             )
         else:
             diffs.append(
-                f"command {i + 1}: README has {r!r}, minimal-setup skill has {s!r}"
+                f"command {i + 1}: README has {r!r}, but the minimal-setup skill has {s!r}"
             )
     return diffs
 
@@ -190,7 +188,7 @@ def check_url(url: str) -> str:
     """Return `url` if it addresses a file this check is allowed to fetch."""
     if not url.startswith(ALLOWED_URL_PREFIX):
         raise ValueError(
-            f"refusing {url!r}: only {ALLOWED_URL_PREFIX}... URLs are fetched"
+            f"refusing {url!r}: this check fetches only {ALLOWED_URL_PREFIX}... URLs"
         )
     return url
 
@@ -198,9 +196,9 @@ def check_url(url: str) -> str:
 class _BoundedRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Follow redirects only while they stay under ALLOWED_URL_PREFIX.
 
-    Left alone urlopen follows a redirect anywhere, and the fetched bytes
-    would silently be some other document while this check keeps reporting
-    results against the gominimal/minimal README.
+    By default urlopen follows a redirect anywhere. The fetched bytes would
+    then be some other document, and this check would go on reporting results
+    against the gominimal/minimal README.
     """
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -270,11 +268,11 @@ def main(argv: list[str] | None = None) -> int:
         diffs.append(origin_problem)
     if not re.search(r"\b(two|2)\b", heading.lower()):
         diffs.append(
-            f"README heading says {heading!r}, but should state 'two' (or '2')"
+            f"README heading says {heading!r}, but it should state 'two' (or '2')"
         )
     if len(readme_cmds) - 1 != len(_ONBOARD_VERBS):
         diffs.append(
-            f"README block lists {len(readme_cmds) - 1} command(s); the skill runs two"
+            f"README block lists {len(readme_cmds) - 1} command(s). The skill runs two"
         )
 
     if diffs:
