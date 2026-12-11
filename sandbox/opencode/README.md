@@ -44,7 +44,7 @@ The plugin reads two variables for tests only: `MINIMAL_SANDBOX_MIN_PATH`
   - The plugin does nothing unless `/usr/bin/min` is executable when the
     plugin loads.
   - It acts after a `shell` tool call that finishes with a non-zero exit code
-    and output matching `/command not found|cannot run interactive tasks/i`.
+    and output matching `/command not found|fish: unknown command|cannot run interactive tasks/i`.
   - It then appends the fixed text of `denial.md` to the result as one more
     text content part.
   - It only tests the tool output and never copies it into the injected text.

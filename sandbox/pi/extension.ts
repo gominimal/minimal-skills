@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const denialPattern = /command not found|cannot run interactive tasks/i;
+const denialPattern = /command not found|fish: unknown command|cannot run interactive tasks/i;
 
 function inMinimalSandbox(): boolean {
 	try {

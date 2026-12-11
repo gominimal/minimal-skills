@@ -6,7 +6,7 @@ Wiring for the Pi coding agent (`@earendil-works/pi-coding-agent`). The facts be
 
 - `extension.ts`: a Pi extension. It does two things, and only when `/usr/bin/min` is executable:
   - At the start of each run it adds the text of `primer.md` to the system prompt as a section named `minimal_sandbox`.
-  - When a `bash` tool result contains `command not found` or `cannot run interactive tasks` (case-insensitive), it appends the text of `denial.md` as an extra text block on that result.
+  - When a `bash` tool result contains `command not found`, `fish: unknown command` or `cannot run interactive tasks` (case-insensitive), it appends the text of `denial.md` as an extra text block on that result.
 
   It never copies tool output into the text it injects. A missing or empty text file is skipped without an error. It imports only Node built-ins plus a type-only import from Pi, which is erased at load time.
 - `../primer.md`, `../denial.md`: the shared text, single-sourced in `sandbox/`. The extension reads them from its own directory.

@@ -1,7 +1,7 @@
 import { accessSync, constants, readFileSync } from "node:fs"
 import type { Plugin } from "@opencode/plugin"
 
-const signature = /command not found|cannot run interactive tasks/i
+const signature = /command not found|fish: unknown command|cannot run interactive tasks/i
 
 const minPath = process.env.MINIMAL_SANDBOX_MIN_PATH || "/usr/bin/min"
 const textDir = process.env.MINIMAL_SANDBOX_TEXT_DIR || "/usr/share/opencode/minimal"

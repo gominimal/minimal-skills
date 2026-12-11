@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -192,6 +193,27 @@ class SharedScriptsTest(SandboxTestCase):
                 self.assertEqual(result.returncode, 0)
                 self.assertEqual(result.stdout, "")
                 self.assertIn("cannot read", result.stderr)
+
+
+class SignatureTest(unittest.TestCase):
+    SIGNATURE = "command not found|fish: unknown command|cannot run interactive tasks"
+
+    def test_every_integration_carries_the_same_signature(self) -> None:
+        for rel in ("denial-triage.sh", "pi/extension.ts", "opencode/plugins/minimal-sandbox.ts"):
+            with self.subTest(file=rel):
+                self.assertEqual((SANDBOX / rel).read_text().count(self.SIGNATURE), 1)
+
+    def test_signature_matches_each_shell(self) -> None:
+        pattern = re.compile(self.SIGNATURE, re.IGNORECASE)
+        for line in (
+            "bash: foo: command not found",
+            "sh: line 1: foo: command not found",
+            "zsh: command not found: foo",
+            "fish: Unknown command: foo",
+        ):
+            with self.subTest(line=line):
+                self.assertRegex(line, pattern)
+        self.assertNotRegex("curl: (22) The requested URL returned error: 404: not found", pattern)
 
 
 class MakiTest(SandboxTestCase):

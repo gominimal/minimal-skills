@@ -21,7 +21,8 @@ so they do nothing outside a Minimal sandbox.
   to the internet. Keep it short. Detail belongs in the minimal-sandbox
   skill.
 - `denial-triage.sh`: the Bash hook for two high-confidence failure
-  signatures, `command not found` and the interactive-task refusal. It
+  signatures, a missing command (the bash, zsh and fish wordings) and the
+  interactive-task refusal. It
   prints the text of `denial.md`, the corrective `min` guidance from the
   same local sources, as JSON `additionalContext` when the failure happens.
   `hooks.json` registers it on both PostToolUse and PostToolUseFailure,

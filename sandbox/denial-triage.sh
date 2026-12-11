@@ -21,13 +21,16 @@ else
   event=PostToolUse
 fi
 
+# bash and zsh print "command not found". fish prints "fish: Unknown command".
+# The pi extension and the opencode plugin carry the same pattern.
+signature='command not found|fish: unknown command|cannot run interactive tasks'
+
 # Match the failure text only, not `tool_input.command`, so a command such as
 # `grep "command not found" build.log` does not trigger the hook.
 # PostToolUseFailure puts the text in `.error`. PostToolUse puts it in
 # `.tool_response`, whose shape for Bash is undocumented, so take every string.
 if command -v jq > /dev/null 2>&1; then
   failure=$(jq -r '[(.error // empty)] + [(.tool_response // empty) | .. | strings] | join("\n")' <<< "$payload")
-  signature='command not found|cannot run interactive tasks'
 else
   # `base` does not ship jq. Without it, sed removes the flat Bash
   # `tool_input` object ({command, description}) and the hook scans the rest.
@@ -39,7 +42,6 @@ else
   case $failure in
     *'"tool_input"'*) exit 0 ;;
   esac
-  signature='command not found|cannot run interactive tasks'
 fi
 
 if ! grep -qiE "$signature" <<< "$failure"; then
