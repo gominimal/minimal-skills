@@ -28,23 +28,23 @@ so they do nothing outside a Minimal sandbox.
   because it is not certain which event a non-zero exit arrives on. The
   script reads the event name from the payload and takes the failure text
   from `.error` or `.tool_response` to match.
-- `primer.md`, `denial.md`: the plain text the two scripts emit, with no
-  front matter. Each script reads the file beside itself, so both files must
-  be installed in the same directory as the scripts. A script reports on stderr and exits 0
-  if its text file is missing. Every harness integration emits these same
-  words.
+- `primer.md`, `denial.md`: the primer and the denial text, the plain text
+  the two scripts emit, with no front matter. Each script reads the file
+  beside itself. Both files must therefore be installed in the same directory
+  as the scripts. A script reports on stderr and exits 0 if its text file is
+  missing. Every agent integration emits these same words.
 - `hooks.json`: the hook wiring, with `${CLAUDE_PLUGIN_ROOT}/hooks/` paths
   matching the assembled layout.
 
 `MINIMAL_SANDBOX_MIN_PATH` overrides the path the scripts check for the `min`
-helper. The default is `/usr/bin/min`. It exists for tests, so they can run
-the scripts without the helper installed.
+helper. The default is `/usr/bin/min`. The variable exists for tests, so they
+can run the scripts without the helper installed.
 
-## Other harnesses
+## Other agents
 
-Each subdirectory holds the wiring for one other coding agent. Its README
-gives the install path of every file, the settings the package must apply,
-and the upstream version the facts were checked against.
+Each subdirectory holds the wiring for one other agent. Its README gives the
+install path of every file, the settings the package must apply, and the
+upstream version the facts were checked against.
 
 - `codex/`: a `hooks.json` for `/etc/codex`. It runs the two shared scripts
   unchanged.
