@@ -9,7 +9,7 @@
 set -euo pipefail
 
 # Stay silent outside a Minimal sandbox, where the shim is not installed.
-[ -x /usr/bin/min ] || exit 0
+[ -x "${MINIMAL_SANDBOX_MIN_PATH:-/usr/bin/min}" ] || exit 0
 
 payload=$(cat)
 
@@ -21,13 +21,16 @@ else
   event=PostToolUse
 fi
 
+# bash and zsh print "command not found". fish prints "fish: Unknown command".
+# The pi extension and the opencode plugin carry the same pattern.
+signature='command not found|fish: unknown command|cannot run interactive tasks'
+
 # Match the failure text only, not `tool_input.command`, so a command such as
 # `grep "command not found" build.log` does not trigger the hook.
 # PostToolUseFailure puts the text in `.error`. PostToolUse puts it in
 # `.tool_response`, whose shape for Bash is undocumented, so take every string.
 if command -v jq > /dev/null 2>&1; then
   failure=$(jq -r '[(.error // empty)] + [(.tool_response // empty) | .. | strings] | join("\n")' <<< "$payload")
-  signature='command not found|cannot run interactive tasks'
 else
   # `base` does not ship jq. Without it, sed removes the flat Bash
   # `tool_input` object ({command, description}) and the hook scans the rest.
@@ -39,34 +42,25 @@ else
   case $failure in
     *'"tool_input"'*) exit 0 ;;
   esac
-  signature='command not found|cannot run interactive tasks'
 fi
 
 if ! grep -qiE "$signature" <<< "$failure"; then
   exit 0
 fi
 
-read -r -d '' context << 'EOF' || true
-[Minimal sandbox] That failure usually means a missing tool or a host-only
-operation. This environment is a Minimal sandbox: the host filesystem is not
-mounted, there is no sudo, and host package managers (apt, apk, dnf, brew)
-do not exist. Do not retry the same command, and do not fall back to a
-system-wide pip or npm install.
-
-- Missing tool: install it with the `min` helper on PATH. Run `min` with no
-  arguments for this sandbox's command list. Put `--help` straight after
-  the command you pick, before any name, for the flags that decide whether
-  `min` records the dependency or only installs it. This needs no internet.
-- Host-only operation (session lifecycle, project scaffolding, diagnostics,
-  `mip`, or a task declared interactive): it cannot run from in here. Ask the
-  user to run it on the host.
-
-Do not run a `min` command from memory. Its subcommands change between
-daemon releases. The minimal-sandbox skill covers the rest.
-EOF
+text_file="$(dirname "${BASH_SOURCE[0]}")/denial.md"
+# A missing text file is a packaging error. Report it on stderr and exit 0,
+# so the hook does not fail the session.
+if [ ! -r "$text_file" ]; then
+  echo "minimal sandbox hook: cannot read $text_file" >&2
+  exit 0
+fi
+context=$(< "$text_file")
 
 context="${context//\\/\\\\}"
 context="${context//\"/\\\"}"
 context="${context//$'\n'/\\n}"
+context="${context//$'\t'/\\t}"
+context="${context//$'\r'/\\r}"
 
 printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$event" "$context"

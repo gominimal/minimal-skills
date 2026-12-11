@@ -13,6 +13,10 @@ Claude Code how to drive one slice of Minimal (setup, configuration,
 networking, diagnostics), and every skill is continuously tested for trigger
 accuracy, answer quality, and drift against the published docs.
 
+The repo also holds the files that tell a coding agent it is running inside
+a Minimal sandbox, for Claude Code, Codex, OpenCode, Pi and Maki. See
+[Sandbox integrations](#sandbox-integrations).
+
 ## Install
 
 ```
@@ -72,12 +76,38 @@ just obsolescence     # text tier with the skills not installed
 just report           # open the latest JSON report
 ```
 
+## Sandbox integrations
+
+`sandbox/` holds two texts for a coding agent that runs inside a Minimal
+sandbox. `primer.md` tells the agent at session start that it is sandboxed
+and that the `min` helper lists its own commands. `denial.md` is the
+correction the agent gets when a command fails because a tool is missing or
+the operation only works on the host. Every agent gets the same words.
+
+| Agent | Files | How the text reaches the agent |
+|---|---|---|
+| Claude Code | `sandbox/hooks.json`, `session-primer.sh`, `denial-triage.sh` | A SessionStart hook prints the primer. A Bash tool hook prints the denial text. |
+| Codex | `sandbox/codex/hooks.json` | `/etc/codex/hooks.json` runs the same two scripts. |
+| OpenCode | `sandbox/opencode/plugins/minimal-sandbox.ts` | A plugin adds the primer to the system prompt and the denial text to a failed shell result. |
+| Pi | `sandbox/pi/extension.ts` | An extension does the same. A wrapper flag loads it. |
+| Maki | `sandbox/maki/README.md` | A wrapper passes the primer with `--append-system-prompt`. Maki gets no denial text. |
+
+Each script, plugin and extension first checks that `/usr/bin/min` is
+executable, so it does nothing outside a sandbox. The README in each
+directory lists the install path of every file and the upstream version its
+facts were read from.
+
+Only the Claude Code files are installed by a package today (see Notes). The
+Codex, OpenCode, Pi and Maki files have not been run inside those agents.
+`evals/test_sandbox_assets.py` runs the scripts, the plugin and the extension
+against stub payloads.
+
 ## Repo layout
 
 ```
 .claude-plugin/       plugin and marketplace manifests
 skills/               one directory per skill, each with a SKILL.md
-sandbox/              hook assets for the in-sandbox build (gominimal/pkgs)
+sandbox/              primer and denial text for sandboxed agents, with each agent's wiring
 evals/                eval harness: runner.py, checks.py, cases/, SCHEMA.md
 .github/workflows/    pr-evals.yml (PR gate), nightly-evals.yml (nightly tier)
 justfile              local dev-loop recipes
