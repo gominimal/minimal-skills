@@ -50,7 +50,7 @@ followed by the user's own arguments. The long form `--extension` is equivalent 
 - Pi has no system config path, so there is no config file to install. The behavior depends on the wrapper passing the flags above. A plain `pi` that bypasses the wrapper gets neither the extension nor the skill.
 - Only the built-in `bash` tool is matched. On Windows Pi names the shell tool `powershell` (`src/core/extensions/types.ts:1320-1323`); this integration targets Linux sandboxes and ignores it.
 - The primer is added as a prompt section. If another extension or `forceSystemPrompt` replaces the complete prompt, the section is not part of the replacement (`docs/extensions.md:657`).
-- The denial text is attached to the result in the same turn. Unlike the Claude Code hook, there is no separate failure event: Pi reports a failed bash command through `tool_result` with `isError: true`, which is the event used here.
+- The denial text is attached only to a failed result (`isError: true`), so a successful command that prints `command not found` gets nothing. It is attached in the same turn. Unlike the Claude Code hook, there is no separate failure event: Pi reports a failed bash command through `tool_result` with `isError: true`, which is the event used here.
 - Pi's `!` and `!!` user shell commands go through `user_bash`, not `tool_result` (`docs/extensions.md:1078-1085`), so the denial text is not added for them.
 - Extensions run with the user's full permissions (`docs/extensions.md:7`); this one reads two files and writes nothing.
 

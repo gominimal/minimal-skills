@@ -40,7 +40,8 @@ const bash = (text) => ({
 const denied = await handlers.tool_result(bash("bash: foo: command not found"), {});
 const other = await handlers.tool_result(bash("exit 1"), {});
 const nonBash = await handlers.tool_result({ ...bash("command not found"), toolName: "read" }, {});
-console.log(JSON.stringify({ sections: event.systemPromptOptions.sections, denied: denied ?? null, other: other ?? null, nonBash: nonBash ?? null }));
+const succeeded = await handlers.tool_result({ ...bash("build.log: foo: command not found"), isError: false }, {});
+console.log(JSON.stringify({ sections: event.systemPromptOptions.sections, denied: denied ?? null, other: other ?? null, nonBash: nonBash ?? null, succeeded: succeeded ?? null }));
 """
 
 
@@ -190,6 +191,7 @@ class SharedScriptsTest(SandboxTestCase):
                 )
                 self.assertEqual(result.returncode, 0)
                 self.assertEqual(result.stdout, "")
+                self.assertIn("cannot read", result.stderr)
 
 
 class MakiTest(SandboxTestCase):
@@ -224,6 +226,12 @@ class PiTest(SandboxTestCase):
         self.assertEqual(out["denied"]["structuredContent"], {"exit_code": 127})
         self.assertIsNone(out["other"])
         self.assertIsNone(out["nonBash"])
+        self.assertIsNone(out["succeeded"])
+
+    def test_pi_extension_empty_min_path_uses_default(self) -> None:
+        out = self.run_pi_extension("")
+        expected = os.access("/usr/bin/min", os.X_OK)
+        self.assertEqual(out["denied"] is not None, expected)
 
     def test_pi_extension_silent_without_min(self) -> None:
         out = self.run_pi_extension(str(self.tmp / "absent"))

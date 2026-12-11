@@ -8,7 +8,7 @@ const denialPattern = /command not found|cannot run interactive tasks/i;
 
 function inMinimalSandbox(): boolean {
 	try {
-		accessSync(process.env.MINIMAL_SANDBOX_MIN_PATH ?? "/usr/bin/min", constants.X_OK);
+		accessSync(process.env.MINIMAL_SANDBOX_MIN_PATH || "/usr/bin/min", constants.X_OK);
 		return true;
 	} catch {
 		return false;
@@ -33,7 +33,7 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("tool_result", (event) => {
-		if (event.toolName !== "bash" || !inMinimalSandbox()) return;
+		if (event.toolName !== "bash" || !event.isError || !inMinimalSandbox()) return;
 		const output = event.content
 			.map((block) => (block.type === "text" ? block.text : ""))
 			.join("\n");

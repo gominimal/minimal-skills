@@ -47,7 +47,12 @@ if ! grep -qiE "$signature" <<< "$failure"; then
 fi
 
 text_file="$(dirname "${BASH_SOURCE[0]}")/denial.md"
-[ -r "$text_file" ] || exit 0
+# A missing text file is a packaging error. Report it on stderr and exit 0,
+# so the hook does not fail the session.
+if [ ! -r "$text_file" ]; then
+  echo "minimal sandbox hook: cannot read $text_file" >&2
+  exit 0
+fi
 context=$(< "$text_file")
 
 context="${context//\\/\\\\}"

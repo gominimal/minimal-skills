@@ -30,7 +30,7 @@ so they do nothing outside a Minimal sandbox.
   from `.error` or `.tool_response` to match.
 - `primer.md`, `denial.md`: the plain text the two scripts emit, with no
   front matter. Each script reads the file beside itself, so both files must
-  be installed in the same directory as the scripts. A script exits silently
+  be installed in the same directory as the scripts. A script reports on stderr and exits 0
   if its text file is missing. Every harness integration emits these same
   words.
 - `hooks.json`: the hook wiring, with `${CLAUDE_PLUGIN_ROOT}/hooks/` paths
