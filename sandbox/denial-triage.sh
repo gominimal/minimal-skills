@@ -60,5 +60,7 @@ context=$(< "$text_file")
 context="${context//\\/\\\\}"
 context="${context//\"/\\\"}"
 context="${context//$'\n'/\\n}"
+context="${context//$'\t'/\\t}"
+context="${context//$'\r'/\\r}"
 
 printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$event" "$context"

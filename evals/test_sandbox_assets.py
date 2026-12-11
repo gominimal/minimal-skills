@@ -195,6 +195,26 @@ class SharedScriptsTest(SandboxTestCase):
                 self.assertIn("cannot read", result.stderr)
 
 
+class JsonEscapeTest(SandboxTestCase):
+    def test_scripts_escape_control_and_quote_characters(self) -> None:
+        text = 'tab\there "quoted" back\\slash\r\nsecond line'
+        for script, text_file in (("session-primer.sh", "primer.md"), ("denial-triage.sh", "denial.md")):
+            with self.subTest(script=script):
+                copy = self.tmp / script
+                copy.write_text((SANDBOX / script).read_text())
+                copy.chmod(0o755)
+                (self.tmp / text_file).write_bytes(text.encode())
+                result = subprocess.run(
+                    ["bash", str(copy)],
+                    input=PAYLOAD_FAILURE,
+                    capture_output=True,
+                    text=True,
+                    env={**os.environ, "MINIMAL_SANDBOX_MIN_PATH": self.fake_min},
+                )
+                out = json.loads(result.stdout)
+                self.assertEqual(out["hookSpecificOutput"]["additionalContext"], text)
+
+
 class SignatureTest(unittest.TestCase):
     SIGNATURE = "command not found|fish: unknown command|cannot run interactive tasks"
 

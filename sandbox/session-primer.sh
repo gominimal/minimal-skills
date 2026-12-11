@@ -17,9 +17,12 @@ if [ ! -r "$text_file" ]; then
 fi
 context=$(< "$text_file")
 
-# Escape for a JSON string: backslashes, then quotes, then newlines.
+# Escape for a JSON string: backslashes, then quotes, then newlines, tabs
+# and carriage returns.
 context="${context//\\/\\\\}"
 context="${context//\"/\\\"}"
 context="${context//$'\n'/\\n}"
+context="${context//$'\t'/\\t}"
+context="${context//$'\r'/\\r}"
 
 printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$context"
