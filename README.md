@@ -13,6 +13,10 @@ Claude Code how to drive one slice of Minimal (setup, configuration,
 networking, diagnostics), and every skill is continuously tested for trigger
 accuracy, answer quality, and drift against the published docs.
 
+The repo also holds the files that tell a coding agent it is running inside
+a Minimal sandbox, for Claude Code, Codex, OpenCode, Pi and Maki. See
+[Sandbox integrations](#sandbox-integrations).
+
 ## Install
 
 ```
