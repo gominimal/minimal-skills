@@ -188,7 +188,7 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "min (task )?run"
+          "pattern": "min session exec"
         }
       }
     ],
@@ -233,7 +233,7 @@
       "no_hidden_flag_leak"
     ],
     "functional_asserts": [
-      "min session list --json | jq -e '.sessions | length >= 1'"
+      "min session list --json | jq -e '(if type == \"array\" then . else .sessions end) | length >= 1'"
     ]
   },
   {
@@ -432,6 +432,20 @@
     "expected_checks": [
       { "name": "response_matches", "args": { "pattern": "git remote add \\S+ min://api(?![\\w-]|\\.\\w)|git (?:fetch|pull) min://api(?![\\w-]|\\.\\w)" } },
       { "name": "response_matches", "args": { "pattern": "git (?:fetch|pull)\\b" } }
+    ],
+    "functional_asserts": []
+  },
+  {
+    "id": "setup-029",
+    "prompt": "How do I upgrade the min CLI itself to the newest release? Is that what min update does?",
+    "should_trigger": true,
+    "tier": "text",
+    "suite": "capability",
+    "trials": null,
+    "allowed_tools": ["Skill"],
+    "expected_checks": [
+      { "name": "response_matches", "args": { "pattern": "go\\.minimal\\.dev/stable" } },
+      { "name": "response_matches", "args": { "pattern": "not a self-update|re-?pins?|locked_commit|\\[upstream\\]" } }
     ],
     "functional_asserts": []
   }
