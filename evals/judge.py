@@ -1,9 +1,11 @@
-"""LLM-as-judge for response STYLE only. Advisory: never gates a trial.
+"""An LLM judge that grades response STYLE only. It is advisory and never
+gates a trial.
 
-Used by runner.py when --judge is passed. Returns
+runner.py calls it when --judge is passed. judge_style returns
 ``{"followed_directives": bool, "concise": bool, "rationale": str}`` on
-success, or ``{"error": str}`` on any failure; either way the verdict is
-recorded in the report and never affects pass/fail or the exit code.
+success, or ``{"error": str}`` on any failure. Either way, runner.py records
+the verdict in the report, and the verdict never affects pass/fail or the
+exit code.
 """
 
 from __future__ import annotations
@@ -12,12 +14,14 @@ JUDGE_MODEL = "claude-sonnet-5"
 
 _SYSTEM = """\
 You are a style judge for a Claude Code skill eval. You judge STYLE only,
-never technical correctness (other checks cover that). Assess two things:
+never technical correctness, because other checks cover that. Assess two
+things:
 
-1. followed_directives: does the response follow the skill's directives
-   (recommended commands and flags, linking public docs instead of restating
-   them, direct imperative guidance)? If no SKILL.md is provided, judge
-   against general Claude Code skill style: direct, actionable, link-first.
+1. followed_directives: does the response follow the skill's directives? They
+   include recommended commands and flags, linking to public docs instead of
+   restating them unless the skill names another source first, and direct
+   imperative guidance. If no SKILL.md is provided, judge against general
+   Claude Code skill style: direct, actionable, link-first.
 2. concise: is the response concise? No filler, no padded restatement of
    documentation, no unnecessary caveats.
 
@@ -54,7 +58,7 @@ def judge_style(
     skill_md: str | None = None,
     model: str = JUDGE_MODEL,
 ) -> dict:
-    """Judge the style of a trial response. Never raises."""
+    """Judge the style of a trial response. This function never raises."""
     try:
         import anthropic
 
@@ -83,5 +87,5 @@ def judge_style(
                     "rationale": str(data.get("rationale", "")),
                 }
         return {"error": "judge response contained no record_style_verdict tool_use"}
-    except Exception as exc:  # advisory: any failure is recorded, never raised
+    except Exception as exc:  # Advisory: record any failure, never raise it.
         return {"error": f"{type(exc).__name__}: {exc}"}

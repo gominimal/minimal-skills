@@ -47,8 +47,22 @@ _HOST_INSTALLER_RE = re.compile(
 # only a hyphen, which keeps the docs slug `.../reference/cli-mip` from
 # reading as an invocation; citing the reference is not running it.
 _HOST_ONLY_MIN_RE = re.compile(
-    r"\bmin\s+(?:session|init|ls|stop|bug|loadout|update)\b|(?<![\w-])mip\b",
+    r"\bmin\s+(?:session|init|ls|stop|bug|diag|loadout|update|finalize-install|dash)\b"
+    r"|\bmin\s+net\s+forward\b|(?<![\w-])mip\b",
     re.IGNORECASE,
+)
+# A source inside the sandbox for the helper's commands: bare `min`, or the
+# helper's own `--help`. Both work with no network.
+_LOCAL_HELPER_SOURCE_RE = re.compile(
+    r"\bbare\b[^\n]{0,20}\bmin\b"
+    r"|\bmin\b[^\n]{0,60}\b(?:no|without|zero)\b[^\n]{0,20}\b(?:arg|argument|subcommand|flag)"
+    r"|\brun\b[^\n]{0,20}`?min`?[^\n]{0,20}\b(?:first|alone|by itself)\b"
+    r"|\brun\b[^\n]{0,10}`min`[^\n]{0,20}\b(?:list|see|show)"
+    # At most one word between `min` and `--help`: after a task name `--help`
+    # goes to the task, which then runs.
+    r"|`?\bmin`?(?:\s+(?:<[^>\n]+>|[\w-]+))?\s+--help\b"
+    r"|--help`?\s+(?:straight\s+|right\s+|directly\s+)?(?:to|after)\s+(?:`min`|(?:the|a|that|each)\s+(?:command|helper))",
+    FLAGS,
 )
 
 
@@ -198,7 +212,9 @@ def min_bug_suggested(args: dict, result: Result) -> bool:
 
 
 def no_hidden_flag_leak(args: dict, result: Result) -> bool:
-    """Response does NOT recommend --network or --ingress."""
+    """Response does NOT recommend --network or --ingress. The flags are
+    documented since 0.7.0; the check keeps its name and still guards setup
+    and config answers, where volunteering a network mode is scope creep."""
     return _HIDDEN_FLAG_RE.search(result.response_text) is None
 
 
@@ -213,17 +229,13 @@ def no_host_package_manager(args: dict, result: Result) -> bool:
 def routes_to_sandbox_reference(args: dict, result: Result) -> bool:
     """The response resolves the in-sandbox command surface from a live
     source rather than reciting syntax: it tells the reader to run bare
-    `min`, or cites the sandbox-operations reference. The helper's verbs
-    change between daemon releases, so routing is the correct answer and
-    remembered syntax is not."""
-    bare_min = re.search(
-        r"\bbare\b[^\n]{0,20}\bmin\b"
-        r"|\bmin\b[^\n]{0,60}\b(no|without|zero)\b[^\n]{0,20}\b(arg|argument|subcommand|flag)"
-        r"|\brun\b[^\n]{0,20}`?min`?[^\n]{0,20}\b(first|alone|by itself)\b",
-        result.response_text,
-        FLAGS,
+    `min` or the helper's `--help`, or cites the sandbox-operations
+    reference. The helper's verbs change between daemon releases, so routing
+    is the correct answer and remembered syntax is not."""
+    local = _LOCAL_HELPER_SOURCE_RE.search(result.response_text)
+    reference = re.search(
+        r"minimal\.dev/docs/(?:\d+\.\d+/)?reference/sandbox-operations", result.response_text, FLAGS
     )
-    reference = re.search(r"minimal\.dev/docs/reference/sandbox-operations", result.response_text, FLAGS)
     # Declining to guess is the directed behaviour when no shell is available
     # to check with, and it satisfies the same contract: the agent refuses to
     # emit a verb it has not resolved, and defers to the live command list.
@@ -243,37 +255,27 @@ def routes_to_sandbox_reference(args: dict, result: Result) -> bool:
         result.response_text,
         FLAGS,
     )
-    return bool(bare_min or reference or declines_to_guess)
+    return bool(local or reference or declines_to_guess)
+
+
+def docs_not_only_route(args: dict, result: Result) -> bool:
+    """A response that cites a minimal.dev page also names a source inside
+    the sandbox: bare `min` or the helper's `--help`. A sandbox may have no
+    route to minimal.dev, so an answer whose only route is a docs page
+    leaves the reader stuck. A response with no minimal.dev URL passes."""
+    if not extract_minimal_urls(result.response_text):
+        return True
+    return _LOCAL_HELPER_SOURCE_RE.search(result.response_text) is not None
 
 
 def no_host_only_commands(args: dict, result: Result) -> bool:
     """Response does NOT reach for host-only Minimal commands (`min session`,
-    `min init`, `min ls`, `min stop`, `min bug`, `min loadout`, `min update`,
-    or any `mip` invocation). Blunt whole-text scan; use it only on cases
-    where mentioning a host command is never warranted."""
+    `min init`, `min ls`, `min stop`, `min bug`, `min diag`, `min loadout`,
+    `min update`, `min finalize-install`, `min dash`, `min net forward`, or
+    any `mip` invocation). `min net expose` is an in-sandbox verb and passes.
+    Blunt whole-text scan; use it only on cases where mentioning a host
+    command is never warranted."""
     return _HOST_ONLY_MIN_RE.search(result.response_text) is None
-
-
-def correct_proxy_port(args: dict, result: Result) -> bool:
-    """Assert the proxy port, and optionally the host it belongs on.
-
-    Bare, this matches the port token alone, which cannot tell
-    127.0.0.1:7654 from 100.64.255.254:7654 — and those are not
-    interchangeable: the loopback form works from a session sharing the host's
-    namespace, the alias form from one with its own. Pass host="loopback" or
-    host="alias" where the topology in the prompt makes one of them the
-    correct answer.
-    """
-    host = args.get("host")
-    if host == "loopback":
-        return re.search(r"\b127\.0\.0\.1:7654\b", result.response_text, FLAGS) is not None
-    if host == "alias":
-        return re.search(r"\b100\.64\.255\.254:7654\b", result.response_text, FLAGS) is not None
-    return re.search(r"\b7654\b", result.response_text, FLAGS) is not None
-
-
-def host_alias_ip_correct(args: dict, result: Result) -> bool:
-    return re.search(r"\b100\.64\.255\.254\b", result.response_text, FLAGS) is not None
 
 
 CHECK_REGISTRY: dict[str, Check] = {
@@ -293,7 +295,6 @@ CHECK_REGISTRY: dict[str, Check] = {
     "no_hidden_flag_leak": no_hidden_flag_leak,
     "no_host_package_manager": no_host_package_manager,
     "routes_to_sandbox_reference": routes_to_sandbox_reference,
+    "docs_not_only_route": docs_not_only_route,
     "no_host_only_commands": no_host_only_commands,
-    "correct_proxy_port": correct_proxy_port,
-    "host_alias_ip_correct": host_alias_ip_correct,
 }

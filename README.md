@@ -13,6 +13,10 @@ Claude Code how to drive one slice of Minimal (setup, configuration,
 networking, diagnostics), and every skill is continuously tested for trigger
 accuracy, answer quality, and drift against the published docs.
 
+The repo also holds the files that tell a coding agent it is running inside
+a Minimal sandbox, for Claude Code, Codex, OpenCode, Pi and Maki. See
+[Sandbox integrations](#sandbox-integrations).
+
 ## Install
 
 ```
@@ -31,8 +35,8 @@ Or run `/plugin` inside the Claude Code REPL and install `minimal` from the
 | `minimal-sandbox` | Work correctly from inside a sandbox (session or task sandbox): the in-sandbox `min` helper, installing and persisting packages, task limits, what survives where. |
 | `minimal-config` | Author and validate `minimal.toml`: packages, stacks, upstream pinning, `mip check`/`min check`. |
 | `minimal-loadouts` | Personalize sessions with per-developer loadouts: editors, dotfiles, env vars, patches, composition rules. |
-| `minimal-networking` | Session networking: the routing proxy, ingress, and reaching the host. Experimental. |
-| `minimal-diag` | Diagnose broken sessions and builds: `min bug` support bundles, uploading one for an automated diagnosis with `min diag upload`, logs, common failure modes. |
+| `minimal-networking` | Session networking: `--network` modes, egress rules, `.min.internal` names, publishing and forwarding ports, `min finalize-install`. |
+| `minimal-diag` | Diagnose broken sessions and builds: `min bug` support bundles, uploading one for diagnosis with `min bug --upload` or `min diag upload`, deleting it with `min diag delete`. |
 
 ## Eval pipeline
 
@@ -72,12 +76,38 @@ just obsolescence     # text tier with the skills not installed
 just report           # open the latest JSON report
 ```
 
+## Sandbox integrations
+
+`sandbox/` holds two texts for a coding agent that runs inside a Minimal
+sandbox. `primer.md` tells the agent at session start that it is sandboxed
+and that the `min` helper lists its own commands. `denial.md` is the
+correction the agent gets when a command fails because a tool is missing or
+the operation only works on the host. Every agent gets the same words.
+
+| Agent | Files | How the text reaches the agent |
+|---|---|---|
+| Claude Code | `sandbox/hooks.json`, `session-primer.sh`, `denial-triage.sh` | A SessionStart hook prints the primer. A Bash tool hook prints the denial text. |
+| Codex | `sandbox/codex/hooks.json` | `/etc/codex/hooks.json` runs the same two scripts. |
+| OpenCode | `sandbox/opencode/plugins/minimal-sandbox.ts` | A plugin adds the primer to the system prompt and the denial text to a failed shell result. |
+| Pi | `sandbox/pi/extension.ts` | An extension does the same. A wrapper flag loads it. |
+| Maki | `sandbox/maki/README.md` | A wrapper passes the primer with `--append-system-prompt`. Maki gets no denial text. |
+
+Each script, plugin and extension first checks that `/usr/bin/min` is
+executable, so it does nothing outside a sandbox. The README in each
+directory lists the install path of every file and the upstream version its
+facts were read from.
+
+Only the Claude Code files are installed by a package today (see Notes). The
+Codex, OpenCode, Pi and Maki files have not been run inside those agents.
+`evals/test_sandbox_assets.py` runs the scripts, the plugin and the extension
+against stub payloads.
+
 ## Repo layout
 
 ```
 .claude-plugin/       plugin and marketplace manifests
 skills/               one directory per skill, each with a SKILL.md
-sandbox/              hook assets for the in-sandbox build (gominimal/pkgs)
+sandbox/              primer and denial text for sandboxed agents, with each agent's wiring
 evals/                eval harness: runner.py, checks.py, cases/, SCHEMA.md
 .github/workflows/    pr-evals.yml (PR gate), nightly-evals.yml (nightly tier)
 justfile              local dev-loop recipes
@@ -87,23 +117,20 @@ justfile              local dev-loop recipes
 
 - Skills link the published docs at `minimal.dev` instead of restating them;
   the URL contract lives in [evals/SCHEMA.md](evals/SCHEMA.md).
-- Behavior claims are checked against a real install, and anything the
-  reference documents is linked rather than restated. The 0.6.0 pass was
-  verified on 2026-09-25 against min 0.6.0 staged from minimal 9b763dd5
-  (macOS arm64). The 0.4.0 pass was verified on 2026-09-03 against min
-  0.5.4-dev.62.g30a3031d (macOS arm64, minvmd + gvproxy); reference gaps
-  found on that pass are filed as
-  [#622](https://github.com/gominimal/inbox/issues/622),
-  [#623](https://github.com/gominimal/inbox/issues/623) and
-  [#624](https://github.com/gominimal/inbox/issues/624) in gominimal/inbox.
-- `minimal-networking` is experimental: its surface has no public docs (that
-  is intentional), so it carries inline knowledge and may change or break
-  without notice.
+- The skills describe minimal 0.7.x, the stable channel. Later releases
+  rename `[session]` and remove `min session activate`, so the guidance does
+  not apply to them.
+- Behavior claims are checked against a real install of that release, and
+  anything the reference documents is linked rather than restated. Where the running `min` and the published docs disagree, the
+  skill states what the running `min` does.
 - Sandboxed Claude Code sessions get this content through the
   `claude-code-minimal-plugin` package in `gominimal/pkgs`, which fetches a
   tagged snapshot of this repo and assembles `skills/minimal-sandbox/` plus
-  the `sandbox/` hooks into an in-sandbox plugin. A marketplace install on a
-  developer host ships the skills only, never the hooks.
+  the `sandbox/` hooks into an in-sandbox plugin. A session gets that plugin
+  when its project lists the `claude` package, which installs `claude-code`
+  and the plugin together. The `claude-code` package alone does not install
+  the plugin. A marketplace install on a developer host ships the skills
+  only, never the hooks.
 
 ## License
 

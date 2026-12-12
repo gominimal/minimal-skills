@@ -1,6 +1,7 @@
-# PR gate for the skills: a no-secrets URL lint first, then the text-tier
-# eval suite (trigger accuracy + response checks, no command execution).
-# Runner CLI contract: evals/SCHEMA.md.
+# This workflow gates PRs on the skills. It runs a URL lint that needs no
+# secrets first, then the text-tier eval suite, which checks trigger accuracy
+# and responses and runs no commands. evals/SCHEMA.md defines the runner CLI
+# contract.
 name: pr-evals
 
 on:
@@ -17,8 +18,9 @@ concurrency:
 
 jobs:
   lint-urls:
-    # No LLM, no secrets: every minimal.dev URL in skills/*/SKILL.md must
-    # return 200. Cheap fail-fast gate before the paid tier below.
+    # This job uses no LLM and no secrets. Every minimal.dev URL in
+    # skills/*/SKILL.md must return 200. The job is a cheap, fail-fast gate
+    # before the paid tier below.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,14 +28,17 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v5
+      - name: Run eval harness unit tests
+        run: uv run --project evals python -m unittest discover -s evals -p 'test_*.py'
       - name: Lint skill docs URLs
         run: uv run --project evals evals/runner.py --lint-urls
       - name: Check README/minimal-setup command parity
         run: uv run --project evals evals/runner.py --lint-readme-parity
 
   text-evals:
-    # Text tier, 1 trial per case (the runner's PR default). Exit code is
-    # nonzero iff any regression-suite case fails, so this job is the gate.
+    # This job runs the text tier with 1 trial per case, the runner's PR
+    # default. The exit code is nonzero if and only if a regression-suite case
+    # fails, so this job is the gate.
     needs: lint-urls
     runs-on: ubuntu-latest
     timeout-minutes: 45

@@ -21,15 +21,17 @@ from pathlib import Path
 
 TIMEOUT_S = 30
 DEFAULT_README_URL = (
-    "https://raw.githubusercontent.com/gominimal/minimal/main/README.md"
+    "https://raw.githubusercontent.com/gominimal/minimal/release/0.7.x/README.md"
 )
 # Anchored to the repository, not the caller's working directory, so the
 # check behaves the same from `evals/`, the repo root, or CI.
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SKILL_PATH = str(REPO_ROOT / "skills" / "minimal-setup" / "SKILL.md")
-# This check's whole claim is "the README on gominimal/minimal main still
-# lists these commands". Fetching (or following a redirect to) anything else
-# would compare the skill against a document it never actually read.
+# This check's whole claim is "the README on the gominimal/minimal branch the
+# skills target (release/0.7.x while they teach stable 0.7; main already
+# documents the 0.8 verbs) still lists these commands".
+# Fetching (or following a redirect to) anything else would compare the
+# skill against a document it never actually read.
 ALLOWED_URL_PREFIX = "https://raw.githubusercontent.com/gominimal/minimal/"
 
 _HEADING_RE = re.compile(r"^###[ \t]+(Start in \S+ commands)[ \t]*$", re.MULTILINE)
@@ -40,6 +42,18 @@ _NEXT_H2_RE = re.compile(r"^##[ \t]+\S", re.MULTILINE)
 _BACKTICK_RE = re.compile(r"`([^`\n]+)`")
 # Order matters: this is also the order the onboarding steps present them in.
 _ONBOARD_VERBS = ("min init", "min session activate --attach")
+# An install command may name where it was copied from as a last path segment,
+# `go.minimal.dev/<channel>/<origin>`: the README uses `gh` and the skill
+# `skill`. The segment changes only how the fetch is counted, so the
+# comparison removes it (spec 03 in gominimal/webapp, INA-028).
+_ORIGIN_SEGMENT_RE = re.compile(
+    r"(https://go\.minimal\.dev/[A-Za-z0-9._-]+)/[A-Za-z0-9._-]+/?(?=\s|$)"
+)
+# The skill's own install command, origin included (INA-029). Checked apart
+# from the comparison, which ignores the origin.
+SKILL_INSTALLER = (
+    'curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/stable/skill | sh'
+)
 
 
 def _normalize(line: str) -> str:
@@ -114,13 +128,33 @@ def skill_commands(text: str) -> list[str]:
     return [installer, *[verb for verb in _ONBOARD_VERBS if verb in found]]
 
 
+def without_origin(command: str) -> str:
+    """The command with the origin segment of its go.minimal.dev URL removed."""
+    return _ORIGIN_SEGMENT_RE.sub(r"\1", command)
+
+
+def skill_origin_problem(installer: str) -> str | None:
+    """Why the skill's install command is not SKILL_INSTALLER, or None when it is."""
+    if installer == SKILL_INSTALLER:
+        return None
+    return (
+        f"minimal-setup skill installs with {installer!r}; it should be "
+        f"{SKILL_INSTALLER!r}, the https URL with the skill origin, "
+        '--proto "=https" and --tlsv1.2'
+    )
+
+
 def compare(readme: list[str], skill: list[str]) -> list[str]:
-    """Human-readable diff lines; an empty list means parity."""
+    """Human-readable diff lines; an empty list means parity.
+
+    Commands are compared with the origin segment removed, so the README's
+    `/stable/gh` and the skill's `/stable/skill` are the same command.
+    """
     diffs: list[str] = []
     for i in range(max(len(readme), len(skill))):
         r = readme[i] if i < len(readme) else None
         s = skill[i] if i < len(skill) else None
-        if r == s:
+        if r is not None and s is not None and without_origin(r) == without_origin(s):
             continue
         if s is None:
             diffs.append(
@@ -217,6 +251,9 @@ def main(argv: list[str] | None = None) -> int:
 
     heading = _HEADING_RE.search(readme_text).group(1)  # readme_commands proved this matches
     diffs = compare(readme_cmds, skill_cmds)
+    origin_problem = skill_origin_problem(skill_cmds[0])
+    if origin_problem:
+        diffs.append(origin_problem)
     if not re.search(r"\b(three|3)\b", heading.lower()):
         diffs.append(
             f"README heading says {heading!r}, but should state 'three' (or '3')"

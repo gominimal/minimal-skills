@@ -18,13 +18,39 @@ of guessing flags.
 Install with the shell installer (Linux x86_64/aarch64, macOS Apple Silicon):
 
 ```shell
-curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/stable | sh
+curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/stable/skill | sh
 ```
 
 For the nightly channel, replace `stable` with `nightly` in the
-`go.minimal.dev` URL. Verify with `min --version`. Upgrade by re-running the
-same command. If the user runs the legacy `minimal` CLI (pre v0.5.0), have
-them re-install with the command above; the installer migrates the old CLI.
+`go.minimal.dev` URL and keep the `/skill` after it, which only marks where
+the command came from; pass `--version <version>` to the installer for a
+specific release. Check the install with `min --version`. Upgrade by running
+the same command again. If the user runs the legacy `minimal` CLI, older than
+0.5.0, have them install with the command above. The installer migrates the
+old CLI. These skills describe the stable channel (0.7.x). The nightly
+channel renames `[session]` and removes the session activate command.
+
+The installer never asks for root. The one step that needs it is
+`min finalize-install`, which runs every privileged item the machine still
+lacks in one `sudo` call; until it runs, Minimal works and session names
+resolve only through the proxy (minimal-networking). `--show` lists what is
+missing and runs nothing, `--show --script` prints the script, `--undo`
+removes it all. Details on the cli-min reference above.
+
+From 0.7.4, `min` checks once a day whether its channel has a newer release,
+sending the channel, version, OS, architecture, install method and a random
+install id to update.minimal.dev. The first short command (`min ls`, `stop`,
+`bug`, ...) run at a terminal prints a one-line notice on stderr saying so. It never
+writes to stdout or changes an exit code. Turn it off with
+`MINIMAL_TELEMETRY=0`. `DO_NOT_TRACK`, `CI` and `OTEL_SDK_DISABLED=true` also
+stop it, as does `[telemetry] enabled = false` in
+`<config>/minimal/config.toml`. `min` refuses a whole `config.toml` that
+holds a table it does not know, and an older `min` does not know
+`[telemetry]`. On a machine that also runs an older `min`, use the
+environment variable.
+`min update-check --dry-run` prints the request and which switch, if any,
+stops it. `min update` is unrelated: it re-pins the project's upstream and is
+not a self-update.
 
 ## Onboard a project
 
@@ -42,10 +68,17 @@ from a VCS root (`.git`, `.hg`, ...). For a directory that is not a VCS root,
 pass `--sync tarball` explicitly; otherwise the upload is gated, and headless
 runs skip it with a warning.
 
-A missing `minimal.toml` no longer blocks activation: `min` reports it, gives
+A missing `minimal.toml` does not block activation: `min` reports it, gives
 the session a default environment, points at `min init`, and continues
-without writing a file. `--loadout` is validated first, so an unknown loadout
-errors by name even there.
+without writing a file to the host checkout (the session's own workspace gets
+a default `minimal.toml`). `--loadout` is validated first, so an unknown
+loadout errors by name even there.
+
+A `minimal.toml` (or `.minimal`) that is a link leading outside the project,
+or a dangling one, is refused from 0.7.4: activation fails with `it leads
+outside its workspace through a link`. Replace a `minimal.toml` link with a
+regular file, or a `.minimal` link with a directory that holds
+`minimal.toml`. A relative link that stays inside the repository also works.
 
 ## Providers on Linux
 
@@ -54,10 +87,11 @@ session sees the network. `--provider` is a global flag, accepted on every
 subcommand.
 
 - `local-minimald` (the default) runs minimald natively on the host. Sessions
-  share the host's network namespace under the default `--network host-net`;
-  `--network own-ip` still isolates a session into its own namespace.
-- `local-minvmd` runs minimald inside the minvmd microVM, behind gvproxy —
-  the same topology macOS uses.
+  share the host's network namespace under the default `--network host_ip`;
+  `--network own_ip` isolates a session into its own namespace.
+- `local-minvmd` runs minimald inside the minvmd microVM, the same topology
+  macOS uses. A stock Linux install with KVM can use it. `--vm <name>` runs a
+  named VM with its own state beside the default one (this provider only).
 
 macOS has no choice to make: minvmd is the only backend there, so `--provider`
 has no effect.
@@ -72,9 +106,12 @@ use minimal-networking.
 
 - `min ls` lists sessions (alias of `min session list`); it is scoped to one
   provider, see above.
-- `min session attach [SESSION]` re-enters a session by name or id; with no
+- `min session attach [SESSION]` re-enters a session by name, id, or a unique
+  id prefix (`exec`, `run`, `policy` and `destroy` accept the same); with no
   argument it resolves from the current directory. Exiting the shell detaches;
-  the session keeps running.
+  the session keeps running, and it keeps running when the terminal or
+  connection goes away. When the daemon ends an attach (destroy, another
+  attach, shutdown) it prints a one-line reason and exits 254.
 - Detach without exiting with the chord the attach banner prints, and
   rebind its leader under `[session-keys]` in `<config>/minimal/config.toml`:
   https://minimal.dev/docs/reference/loadouts
@@ -83,16 +120,21 @@ use minimal-networking.
   under `[session.vars]` plus the `fish` package opens fish on attach.
 - `min session hooks <SESSION>` lists the activation hooks the session
   composed, attributed to the project or loadout each came from.
-- `min session rename <SESSION> <NEW_NAME>` renames a session.
+- `min session rename <SESSION> <NEW_NAME>` renames a session. Names (also
+  `--name` at activation) must be valid hostnames: letters, digits and hyphens,
+  case-insensitive; `host`, `local`, `localhost` and `minimald` are reserved.
+  Every session is reachable as `<name>.min.internal` (minimal-networking).
 - `min session exec <SESSION> <COMMAND>...` runs a one-off command in an
   existing session, non-interactively, with the session's packages on PATH.
+  A command that does not exist exits 127 with `command not found`.
 - `min session run <SESSION> <TASK>` runs a task declared in the session
   project's `minimal.toml` inside that session. It is not the in-session
   equivalent of `min task run` — see the env-composition trap below.
 - `min session destroy <SESSION>` removes one session;
   `min session destroy --all` removes every session (`-f` skips confirmation).
 - `min stop` shuts down the daemon. Sessions survive it and are re-hosted by
-  the next `min` command.
+  the next `min` command. `min stop --force` also stops a VM whose daemon no
+  longer answers; unflushed data in the VM can be lost.
 
 For the in-sandbox `min` helper commands available inside a session, link
 https://minimal.dev/docs/reference/sandbox-operations
@@ -103,8 +145,8 @@ https://minimal.dev/docs/reference/sandbox-operations
   non-interactive context. It fails with an actionable error (including a
   ready-to-paste policy snippet) instead of hanging on a prompt. It is implied
   when stdin is not a TTY, but pass it explicitly so intent is visible.
-- Inherited vars need approval, so allow-list them BEFORE the first headless
-  run rather than after it. Every `{ inherit = true }` name is gated by
+- Inherited vars need approval, so allow-list them before the first headless
+  run. Every `{ inherit = true }` name is gated by
   `<config>/minimal/user_policy.toml`
   (https://minimal.dev/docs/reference/user-policy); `--no-prompt` prints a
   ready-to-paste snippet naming what is missing, but only once it failed:
@@ -124,42 +166,46 @@ https://minimal.dev/docs/reference/sandbox-operations
   [hooks]
   allow = ["/abs/path/to/project"]
   ```
-- Tasks for repeatable work, `exec` for ad hoc. Anything that runs more than
-  once — CI steps, agent wrappers, test lanes — belongs in a declared task,
-  run with `min task run <TASK>`: it is committed, reviewable, and carries
+- Prefer a declared task for work that runs more than once, such as CI
+  steps, agent wrappers and test lanes, and run it with
+  `min task run <TASK>`. A task is committed and reviewable, and it carries
   its own packages, env, and policy. The minimal-config skill owns the schema:
   https://minimal.dev/docs/reference/tasks
-- For one-off work against a session you already have, `min session exec
-  <SESSION> <COMMAND>...` is the right lane. It composes the session's
-  packages onto PATH, its output is complete from the first line, argv is
-  passed through without re-quoting, and a backgrounded child that inherits
-  its stdout does not hold the call open (all three reproduced on released
-  0.5.4; `sh -c 'sleep 8 & echo started'` returns in under a second). Do not
-  build a repeatable pipeline on it; do not avoid it for a single command.
-- Do not fan out concurrent `min` commands from a cold state. With no daemon
+- For one-off work against a session you already have, use `min session exec
+  <SESSION> <COMMAND>...`. It composes the session's packages onto PATH, its
+  output is complete from the first line, argv is passed through without
+  re-quoting, and a backgrounded child that inherits its stdout does not hold
+  the call open.
+- Start the daemon before fanning out concurrent `min` commands. With no daemon
   running each client races to autospawn one, and the losers fail with
   `Failed to ensure the minimald daemon is running: ... the detached
   supervisor exited during startup`, which is untrue: the VM started and the
   winner's session is healthy. Warm the daemon with one `min ls`, then
   parallelize.
 - Read session state with `min session list --json` (or `--raw` for bare ids
-  one per line). Never parse the human-readable table.
+  one per line). The human-readable table is for people and its layout can
+  change. The daily update check's notice goes to stderr only, so `--json`
+  output stays parseable. Set `MINIMAL_TELEMETRY=0` in scripts anyway (`CI`
+  already stops it).
 - `min session attach` opens an interactive shell and takes no command
-  argument; use `min session exec` for a one-off command and a task for
+  argument. Use `min session exec` for a one-off command and a task for
   anything repeatable. Confirm any flag against `min session --help` before
   scripting it.
 - `min session run <SESSION> <TASK>` does not compose the session's
   environment, and its help text reads as if it does. A task it runs sees
   neither `[session.vars]` nor the session's PATH additions, and an
-  `env_vars.X = { inherit = true }` declaration resolves in the DAEMON's
+  `env_vars.X = { inherit = true }` declaration resolves in the daemon's
   environment, failing with `inheriting environment variable 'X':
   environment variable not found` even when `X` is exported in the shell that
   typed the command. `min task run` resolves the same declaration on the
-  client and works. Until this is fixed, carry secrets with `min task run`
-  (task sandbox) or `[session.vars]` at activation — never
-  `min session run`.
-- Commits made in a session's workspace come back to the host checkout with
-  `git push min://<session>`, run from inside the session.
+  client and works. Carry secrets with `min task run` (task sandbox) or
+  `[session.vars]` at activation, not with `min session run`.
+- Commits made in a session's workspace stay there until the host fetches
+  them. In the host checkout, run `git remote add <remote> min://<session>`
+  once, then `git fetch <remote>`. The `git-remote-min` helper that serves
+  `min://` URLs is installed with `min` on the host and does not exist inside
+  a session. The sessions reference page says `git push min://<session>`.
+  The fetch is what works.
 
 ## Inside a session
 
@@ -169,20 +215,23 @@ limits, what survives where) belongs to the minimal-sandbox skill; hand off
 there. The in-sandbox helper is a different tool from the host `min` CLI:
 https://minimal.dev/docs/reference/sandbox-operations
 
-To run a coding agent like Claude Code inside a session, add its package to
-`[session] packages` and pass credentials with `[session.vars]` entries using
-`inherit = true` (e.g. `ANTHROPIC_API_KEY`); the minimal-config skill owns
-that schema.
+To run Claude Code inside a session, add the `claude` package to
+`[session] packages` (`min add --session claude` writes it). The `claude`
+package installs Claude Code together with the Minimal plugin, which gives
+the agent in the session the minimal-sandbox skill and its hooks. The
+`claude-code` package alone installs Claude Code without the plugin. Pass
+credentials with `[session.vars]` entries that use `inherit = true`, such as
+`ANTHROPIC_API_KEY`. The minimal-config skill owns that schema.
 
 ## Loadouts
 
 Personal tooling (editor, dotfiles, env vars) belongs in a loadout applied
-with `min session activate --loadout NAME`, never in the committed
+with `min session activate --loadout NAME`, not in the committed
 `minimal.toml`. Authoring loadout files, selection defaults, and composition
-conflicts are the minimal-loadouts skill's job; hand off there.
+conflicts belong to the minimal-loadouts skill. Hand off there.
 
 ## When something breaks
 
 Tell the user `min bug` exists: it collects a diagnostic bundle to share with
-the Minimal team. Do not walk through diagnostics here; the minimal-diag skill
-owns that workflow.
+the Minimal team. The minimal-diag skill owns the diagnostics workflow, so
+hand off there.
