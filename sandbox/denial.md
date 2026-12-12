@@ -8,7 +8,8 @@ or npm install, system-wide or project-local, for a tool the registry has.
   helper on PATH. Run `min` with no arguments for this sandbox's command
   list. Put `--help` straight after the command you pick, before any name,
   for the flags that decide whether `min` records the dependency or only
-  installs it. This needs no internet.
+  installs it. This needs no internet. If the search finds no package,
+  install with pip or npm instead, and say that the registry had none.
 - Host-only operation (session lifecycle, project scaffolding, diagnostics,
   `mip`, or a task declared interactive): it cannot run from in here. Ask the
   user to run it on the host.
