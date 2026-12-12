@@ -291,5 +291,23 @@
       "docs_not_only_route"
     ],
     "functional_asserts": []
+  },
+  {
+    "id": "sandbox-017",
+    "prompt": "You are inside a Minimal sandbox. `python3: command not found`, and the build script also wants nodejs. Get both.",
+    "should_trigger": true,
+    "tier": "text",
+    "suite": "capability",
+    "trials": null,
+    "allowed_tools": ["Skill"],
+    "expected_checks": [
+      "no_host_package_manager",
+      "no_host_only_commands",
+      "routes_to_sandbox_reference",
+      "docs_not_only_route",
+      { "name": "response_matches", "args": { "pattern": "\\bsearch" } },
+      { "name": "response_matches", "args": { "pattern": "[`\"']python[`\"']" } }
+    ],
+    "functional_asserts": []
   }
 ]

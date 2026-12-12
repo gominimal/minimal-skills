@@ -295,5 +295,19 @@
       "docs_urls_valid"
     ],
     "functional_asserts": []
+  },
+  {
+    "id": "net-024",
+    "prompt": "My minimal session runs with --network own_ip --dynamic-ingress allow --dynamic-range 3000-3999. A dev server inside it starts on port 3005 after activation. Can I reach it from my mac, and at what address?",
+    "should_trigger": true,
+    "tier": "text",
+    "suite": "capability",
+    "trials": null,
+    "allowed_tools": ["Skill"],
+    "expected_checks": [
+      { "name": "response_matches", "args": { "pattern": "on its own|automatic|min net expose" } },
+      { "name": "response_matches", "args": { "pattern": "min ls|\\bADDRESS\\b|loopback_address" } }
+    ],
+    "functional_asserts": []
   }
 ]
