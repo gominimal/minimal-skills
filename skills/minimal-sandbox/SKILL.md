@@ -75,6 +75,12 @@ checkout, then `git fetch <remote>`.
   and no escalation path. Install through the helper instead.
 - Package names often differ from other ecosystems: `python` not `python3`,
   `node` not `nodejs`, `jdk` not `java`. Search before installing.
+- Search the registry before installing a tool by any other means. That
+  includes a `pip` or `npm` install into a project or scratch directory,
+  which works in here and is still the wrong first step. A version pinned
+  in a project's manifest is not a reason to skip the search when the tool
+  is only needed to read or inspect something. Use `pip` or `npm` when the
+  registry has no package, and say that it had none.
 - Installing a package and *recording* it are different actions, and a bare
   install does not record the same thing in a session as in a task sandbox.
   Where the helper has help for the command, it says what each flag records.

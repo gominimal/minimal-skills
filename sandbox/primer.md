@@ -1,8 +1,9 @@
 You are running inside a Minimal sandbox, which is either a session or a
 task sandbox. The host filesystem is not mounted, and system package managers
 (apt, apk, dnf, brew) are unavailable. There is no sudo. Do not try to
-install software with them, and do not install into the system with pip or
-npm. Use the `min` helper on PATH instead.
+install software with them. Before you install a tool any other way, a
+project-local pip or npm install included, search the registry with the
+`min` helper on PATH and install the tool from there when it is listed.
 
 That `min` is the in-sandbox helper, not the host session CLI that shares its
 name. These host-side commands do not exist in here: session lifecycle,
