@@ -1,7 +1,8 @@
 # Nightly eval tier: the functional suite against real Minimal installs from
-# the stable and nightly channels, plus two canaries (obsolescence, docs
-# drift). A blocking failure files (or updates) a tracking issue rather than
-# rotting in the Actions tab. Runner CLI contract: evals/SCHEMA.md.
+# the preview and nightly channels, plus two canaries (obsolescence, docs
+# drift). A blocking failure files (or updates) a tracking issue instead of
+# sitting unseen in the Actions tab. The runner CLI contract is in
+# evals/SCHEMA.md.
 name: nightly-evals
 
 on:
@@ -15,17 +16,17 @@ permissions:
 
 jobs:
   text:
-    # The text tier, once. These cases grade what the model says against the
-    # skills; none of them invokes `min`, so running them per channel bought
-    # no signal and doubled the exposure to a marginal case going red — which
-    # is what it did (2026-08-23 through 08-27: config-003, config-004,
-    # config-007, loadouts-004/007/012 drifting in and out between runs,
-    # failing in one channel leg while passing in the other on the same
-    # commit). BLOCKING - feeds notify.
+    # This job runs the text tier once. These cases grade what the model says
+    # against the skills. None of them invokes `min`, so running them per
+    # channel added no signal and doubled the exposure to a marginal case
+    # going red. That happened from 2026-08-23 through 08-27, when config-003,
+    # config-004, config-007 and loadouts-004/007/012 drifted in and out
+    # between runs, failing in one channel leg while passing in the other on
+    # the same commit. This job is BLOCKING and feeds notify.
     #
-    # No Minimal install: the runner only demands `min` when functional cases
-    # are selected, so this lane starts a job sooner and cannot be broken by
-    # an installer outage.
+    # This job installs no Minimal. The runner demands `min` only when the run
+    # selects functional cases, so this lane starts sooner and an installer
+    # outage cannot break it.
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -60,28 +61,32 @@ jobs:
           if-no-files-found: ignore
 
   functional:
-    # The functional tier against a real `min` from each release channel —
-    # the only cases whose result can depend on which binary is installed.
-    # BLOCKING - feeds notify.
+    # This job runs the functional tier against a real `min` from each release
+    # channel. These are the only cases whose result can depend on which
+    # binary is installed. This job is BLOCKING and feeds notify.
     #
-    # `needs: text` is for the token, not for ordering logic: every eval job
-    # spends the same CLAUDE_CODE_OAUTH_TOKEN, and this keeps the lanes
-    # end-to-end rather than adding a third concurrent spender to the pair
-    # that already exhausted it.
+    # `needs: text` protects the token and carries no ordering logic. Every
+    # eval job spends the same CLAUDE_CODE_OAUTH_TOKEN, and this line runs
+    # the lanes one after another instead of adding a third concurrent
+    # spender to the pair that already exhausted it.
     needs: text
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      # One channel at a time: every eval job spends the same
+      # Run one channel at a time. Every eval job spends the same
       # CLAUDE_CODE_OAUTH_TOKEN, and running the lanes concurrently
-      # exhausted its rate limit mid-run (2026-08-01: ~80 real trials per
-      # job, then every later claude invocation failed in ~1s and was
-      # graded as a skill regression).
+      # exhausted its rate limit mid-run. On 2026-08-01 each job ran about
+      # 80 real trials, then every later claude invocation failed in about
+      # 1s, and the runner graded each failure as a skill regression.
       max-parallel: 1
+      # The skills teach Minimal 0.8. A new release line ships on the
+      # preview channel first, while stable keeps the previous line (0.7),
+      # so preview is the channel that carries 0.8. The nightly channel
+      # carries the next line and gives an early warning.
       matrix:
-        channel: [stable, nightly]
+        channel: [preview, nightly]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -93,9 +98,10 @@ jobs:
       - name: Install claude CLI
         run: npm install -g @anthropic-ai/claude-code
       - name: Install Minimal (${{ matrix.channel }} channel)
-        # The installer from the published install guide, with the channel
-        # substituted into the go.minimal.dev path and the `ci` origin after
-        # it, so these installs are counted apart from installs by people.
+        # This step runs the installer from the published install guide,
+        # with the channel in the go.minimal.dev path and the `ci` origin
+        # after it, so these installs are counted apart from installs by
+        # people.
         run: curl --proto "=https" --tlsv1.2 -fsSL https://go.minimal.dev/${{ matrix.channel }}/ci | sh
       - name: Ensure min is on PATH
         # The installer's bin prefix is ${MINIMAL_BIN:-$HOME/.local/bin}.
@@ -123,25 +129,39 @@ jobs:
           path: evals/reports/functional-${{ matrix.channel }}.json
           if-no-files-found: ignore
       - name: Teardown Minimal (best effort)
+        # Remove every box of every project, then stop the hosts. A box in
+        # `min box list --all --json` may have a null id, so fall back to its
+        # name. `min host stop` exits 0 for a host that is not running. The
+        # host names are the first hosts of the local and local-minvmd
+        # providers, plus any host a box reported. The same verbs are in the
+        # min reference on main, so this holds on the nightly binary too.
         if: always()
+        shell: bash
         run: |
-          min session destroy --all --force || true
-          min stop --force || true
+          boxes="$(min box list --all --json 2>/dev/null || echo '[]')"
+          for box in $(jq -r '.[] | .id // .name // empty' <<<"$boxes" 2>/dev/null); do
+            min box rm --force "$box" || true
+          done
+          hosts="$(jq -r '.[].host // empty' <<<"$boxes" 2>/dev/null || true)"
+          for host in $(printf '%s\n' local0 local-minvmd0 $hosts | sort -u); do
+            min host stop --force "$host" || true
+          done
 
   obsolescence:
     # Canary: run the text tier WITHOUT installing the skills into the
     # workspace. When the bare model starts passing everywhere, the skills
-    # are paying no rent. Advisory - never trips notify.
+    # add nothing. This job is advisory and never trips notify.
     #
-    # Serialized after functional (same shared-token rationale as the
-    # functional matrix's max-parallel: 1). always() so the advisory canary
-    # still runs when a functional lane fails.
+    # This job runs after functional, for the same shared-token reason as the
+    # functional matrix's max-parallel: 1. always() lets the advisory canary
+    # run even when a functional lane fails.
     #
-    # One trial per case, and the runner never retries in --without-skill
-    # mode, neither the failed-case retry nor the infra-error backoff, so the
-    # tier is at most one claude call per case (91 as of 2026-09-12). At the
-    # usual ~20s a call that is about 30 minutes; 90 covers a 55s-a-call day.
-    # Before this the job reached 41 of 91 cases and was cancelled with no
+    # Each case gets one trial, and in --without-skill mode the runner never
+    # retries, with neither the failed-case retry nor the infra-error
+    # backoff. The tier is at most one claude call per case (91 as of
+    # 2026-09-12). At the usual 20s or so per call that is about 30 minutes,
+    # and the 90-minute timeout covers a day at 55s per call. Before this
+    # change the job reached 41 of 91 cases, then hit its timeout with no
     # report on 22 of the 25 nights to 2026-09-11. The runner now rewrites
     # the report after every case, so a timeout still uploads what finished.
     needs: functional
@@ -182,18 +202,19 @@ jobs:
   docs-drift:
     # Canary, no LLM: hash the PROSE of the published minimal.dev pages the
     # skills link and compare against the committed snapshot. Content drift
-    # means a skill may be restating (or contradicting) stale docs. Site
-    # chrome is excluded deliberately: see evals/docs_hash.py.
+    # means a skill may be restating (or contradicting) stale docs. The hash
+    # leaves out site chrome, and evals/docs_hash.py explains why.
     #
-    # Drift is a warning plus a re-baseline pull request, not a failure. It
-    # used to fail the job, and the re-baseline was a manual edit nobody
-    # made: the lane sat red on 17 of the 25 nights to 2026-09-11 for pages
-    # whose only fix was committing the JSON the job had already printed.
-    # Now the job writes the fresh snapshot and opens (or updates) a PR on
-    # chore/docs-snapshot-rebaseline carrying it, so a human reviews the
-    # diff and merging clears the canary. The job fails only when a page
-    # cannot be fetched or hashed, or when the PR cannot be raised: those
-    # are the canary itself being broken. BLOCKING on those.
+    # Drift raises a warning and opens a re-baseline pull request, and it
+    # does not fail the job. It used to fail the job, and the re-baseline was
+    # a manual edit nobody made. The lane stayed red on 17 of the 25 nights
+    # to 2026-09-11 for pages whose only fix was committing the JSON the job
+    # had already printed. Now the job writes the fresh snapshot and opens
+    # (or updates) a PR on chore/docs-snapshot-rebaseline carrying it, so a
+    # human reviews the diff and merging clears the canary. The job fails
+    # only when it cannot fetch or hash a page or cannot open the PR, because
+    # those failures mean the canary itself is broken. The job is BLOCKING on
+    # those.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -292,11 +313,12 @@ jobs:
 
   flaky:
     # A regression case passes on a majority of its trials, so a skill that
-    # regressed to wrong on 1 trial in 3 passes the gate exactly like a
-    # brittle check does: the runner cannot tell them apart. Both are
-    # reported `flaky`, and the step summary alone is easy to miss, so list
-    # them on a standing issue for a human to read the failed responses.
-    # Advisory: never fails the run, and runs whether or not the evals did.
+    # regressed to wrong on 1 trial in 3 passes the gate the same way a
+    # brittle check does. The runner cannot tell them apart and reports both
+    # as `flaky`. The step summary alone is easy to miss, so list them on a
+    # standing issue for a human to read the failed responses. This job is
+    # advisory. It never fails the run, and it runs whether or not the evals
+    # did.
     needs: [text, functional]
     if: always()
     runs-on: ubuntu-latest
@@ -353,8 +375,8 @@ jobs:
   notify:
     # Open or update a single tracking issue when a blocking nightly job
     # fails, and post the same to Slack. obsolescence is continue-on-error,
-    # so it never lands here; docs drift alone does not either, its report
-    # is the re-baseline PR.
+    # so it never lands here. Docs drift alone does not land here either,
+    # because its report is the re-baseline PR.
     needs: [text, functional, obsolescence, docs-drift]
     if: failure()
     runs-on: ubuntu-latest
@@ -373,8 +395,9 @@ jobs:
           DRIFT_PR: ${{ needs.docs-drift.outputs.pr-url }}
         run: |
           set -euo pipefail
-          # Dedup by label, not title search: label filtering is immediately
-          # consistent, so back-to-back failures cannot open duplicates.
+          # Dedup by label instead of title search. Label filtering is
+          # immediately consistent, so back-to-back failures cannot open
+          # duplicates.
           gh label create nightly --repo "$GITHUB_REPOSITORY" \
             --color B60205 --description "Nightly eval failure" 2>/dev/null || true
           drift_note=""

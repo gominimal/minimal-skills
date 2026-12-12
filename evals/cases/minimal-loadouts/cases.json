@@ -127,6 +127,12 @@
           "pattern": "default\\s*=\\s*\"less\""
         }
       },
+      {
+        "name": "response_matches",
+        "args": {
+          "pattern": "\\[env_vars\\]"
+        }
+      },
       "docs_urls_valid"
     ],
     "functional_asserts": []
@@ -172,7 +178,7 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "dest\\s*=\\s*\\\\?[\\\"']?~?/?\\.bashrc|re-?activat|new session|fresh session|next attach"
+          "pattern": "dest\\s*=\\s*\\\\?[\\\"']?~?/?\\.bashrc|re-?activat|new (session|box)|fresh (session|box)|box rm|next attach"
         }
       },
       {
@@ -322,7 +328,7 @@
   },
   {
     "id": "loadouts-014",
-    "prompt": "Two hook problems in one repo. My loadout's [[lifecycle_hooks]] uses on_activate = \"echo hello\" and activation dies with 'invalid type: string, expected struct HookScriptRepr'. Separately, a headless activate of the project says a hook needs approval. What do I fix, and whose hook needs the approval?",
+    "prompt": "Two hook problems in one repo. My loadout's [[lifecycle_hooks]] uses on_activate = \"echo hello\" and activation dies with 'invalid type: string, expected struct HookScriptRepr'. Separately, a headless start of the project says a hook needs approval. What do I fix, and whose hook needs the approval?",
     "should_trigger": true,
     "tier": "text",
     "suite": "regression",
