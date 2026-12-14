@@ -47,9 +47,9 @@ These are conventions and the traps that most often break a config:
   a CLI wrote it, and fix everything the check reports. `mip check` checks
   packages and stacks. The full `mip` CLI is Linux-only and does not exist on
   macOS installs. From inside a box on any platform, the in-box `min check`
-  is the equivalent. On the host, `min box spec <entry>` expands one entry,
-  names the table that set each value, and refuses an entry that does not
-  load.
+  is the equivalent. On the host, `min box spec <entry>` expands one entry
+  and names the table that set each value. It shows the spec even for an
+  entry that a start or a run refuses, so you can see why.
 - **Interactive work is a session entry.** A task that sets
   `interactive = true` fails to load with exit code 3. Declare a shell or a
   TUI as `[sessions.<name>]`, and start it with `min session start <name>`.
@@ -70,11 +70,15 @@ These are conventions and the traps that most often break a config:
 - **The build section is `[stack]`.** A file that says `[harness]` fails to
   load, and the error names the rename. Rename the table. Nothing else
   changes.
-- **A task's network is its own `network` table.** A task with no `mode`
-  runs in `host_ip`. It can set `network.mode`, `network.egress` and
-  `network.uses`. On a VM-backed host, every macOS host included,
-  `min task run` refuses `own_ip`, so check the mode before you copy a
-  session's `network` line into a task.
+- **A task's box takes `[defaults]` too.** A task can set `network.mode`,
+  `network.egress` and `network.uses`, and its box also takes the `network`
+  keys and `env_vars` of `[defaults]`. With no `mode` in any of those
+  tables, it runs in `host_ip`. An `inherit` variable of `[defaults]` that
+  your shell does not set refuses `min task run`. Put a key or a variable
+  meant only for sessions in `[defaults.session]`. On a VM-backed host,
+  every macOS host included, `min task run` refuses `own_ip` for a box with
+  no written name. Give the box one with `--name <name>` or the task's
+  `[box] name`.
 - **Keep tokens out of `env_vars`.** The Box Spec stores an `env_vars` value
   as written, and every command in the box can read an inherited one. Name
   the token's service in `network.uses`, or declare it in a `secrets` table

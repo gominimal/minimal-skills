@@ -114,8 +114,12 @@ The helper's output does not cover this. Treat this list as the record:
 - The attach shell is `bash --noprofile --rcfile <daemon rc> -i`. If the
   session was composed with `SHELL` naming an installed known shell, such as
   fish, attach opens that shell instead. Read `$SHELL` before assuming bash.
+  If the session's entry sets a command such as `exec`, the box runs that
+  command on its terminal in place of the shell, and `SHELL` does not change
+  it. From 0.8 the box starts its shell once, and later attaches reuse it.
   The attach bash is a non-login shell whose rc sources `~/.bashrc`, so a
-  `~/.bashrc` edit applies from the next attach. It never reads `~/.profile`
+  `~/.bashrc` edit applies to the next shell the box starts, not to the one
+  already running. It never reads `~/.profile`
   or `~/.bash_profile`. Your tool calls run in a non-interactive bash, which
   reads no rc file and reads only `$BASH_ENV`, when it is set. Export what a
   command needs in that same command. Shell personalization that should

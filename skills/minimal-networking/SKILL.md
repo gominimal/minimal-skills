@@ -47,7 +47,7 @@ Choose by what the user already has:
   this first. It does not resume a stopped box.
   `min box resume --detach <box>` does that.
 - **The name route:** `http://<box>.min.internal:<port>/`. The start result
-  line and the `BOX NAMES` row of `min ls -o wide` say how a name opens on
+  line and the `Box names:` line at the end of `min ls -o wide` say how a name opens on
   this machine. Either it opens at its name, or the line says to open it
   through the HTTP proxy at `127.0.0.1:<port>`. Below, `<proxy>` means that
   address. The proxy port is `7654` unless that port was busy, so read it
@@ -92,11 +92,12 @@ declare the same host port.
   not enforce its rules. Use `own_ip` when the rules matter.
 - When a tool fails behind an allow list, `min box show <box> --network`
   lists the names the box looked up and was refused.
-- `min task run` takes `--network` and the egress flags. Without
-  `--network`, it uses the task's `network.mode`, or `host_ip` when the task
-  sets none. It refuses `own_ip` on a VM-backed host, which every macOS host
-  is. `min run <task>` inside a box takes that box's mode, as the tasks
-  reference above describes.
+- `min task run` takes `--network`, `--ingress` and the egress flags.
+  Without `--network`, it uses the task's `network.mode`, or `host_ip` when
+  the task sets none. On a VM-backed host, which every macOS host is, it
+  refuses `own_ip` for a box with no written name. Pass `--name <name>` or
+  set the task's `[box] name`. `min run <task>` inside a box takes that
+  box's mode, as the tasks reference above describes.
 
 ## Reach the host or another box from inside
 

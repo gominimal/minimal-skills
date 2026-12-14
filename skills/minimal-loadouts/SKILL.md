@@ -31,7 +31,8 @@ rules are at https://minimal.dev/docs/reference/loadouts
   precedence. `min loadout list` and any start selecting it fail with
   `is defined twice`, naming both paths. Delete one of the two files.
 - Apply with `min session start --loadout NAME`. The flag repeats, and
-  `min box start` takes it too. Set `[loadouts] default_loadouts = ["NAME"]` in
+  `min box start`, `min task run`, and `min box run` take it too. Set
+  `[loadouts] default_loadouts = ["NAME"]` in
   `<config>/minimal/config.toml` to apply automatically. Any explicit
   `--loadout` replaces the defaults, and `--no-loadouts` skips them all.
 - With no flag and an empty `default_loadouts`, `min` applies the loadout

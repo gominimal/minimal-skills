@@ -47,7 +47,9 @@ lacks in one `sudo` call, `kvm` group membership on Linux included. Until it
 runs, Minimal works and the hostname proxy serves box names. The
 minimal-networking skill covers the proxy.
 `--show` lists what is missing and runs nothing, `--show --script` prints
-the script, and `--undo` removes it all.
+the script, and `--undo` removes it all. A login that began before the
+`kvm` membership still gets the VM provider, through `sg kvm`, where the
+host has `sg`. Without `sg`, the membership takes effect at the next login.
 
 Once a day, `min` asks update.minimal.dev whether its channel has a newer
 release. The first short command at a terminal, such as `min ls` but not
@@ -148,7 +150,8 @@ vanished. For reaching the host or a peer box, use minimal-networking.
   connection fails, and 1 when the daemon refuses it.
 - The attach shell is bash unless the composed `SHELL` names a supported
   shell: `SHELL = "/usr/bin/fish"` in the entry's `env_vars` plus the `fish`
-  package opens fish on attach.
+  package opens fish on attach. An entry that sets `exec` runs that command
+  on the terminal in place of the shell, and `SHELL` does not change it.
 - `min box rename <BOX> <NEW_NAME>` renames a box. A name is one DNS label
   and is not shaped like a box id. The names `host`, `local`, `localhost`,
   `minimald` and `self` are reserved. Unnamed boxes take `<project>` or
@@ -159,12 +162,15 @@ vanished. For reaching the host or a peer box, use minimal-networking.
   exits with its code. It runs the words with no shell, so use
   `sh -c '...'` for pipes and `$VAR`. It refuses a stopped box with exit 2.
   Start the box first with `min box resume --detach <BOX>`.
-- `min box stop <BOX>` stops a box and keeps it. `min box rm <BOX>` removes a
-  stopped or exited box, and `--force` stops a running one first. Without
-  `--force` it checks for changed files and unpushed commits, and off a
-  terminal it refuses such a box with exit 2. `min box prune` removes every
-  stopped or exited box across every project. `--dry-run` previews and `-y`
-  skips the question.
+- `min box stop <BOX>` stops a box and keeps it. It refuses a box that is
+  still being created, so run it again once `min ls` shows the box running.
+  `min box rm <BOX>` removes a stopped or exited box, and `--force` stops a
+  running one first. Without `--force` it checks for changed files and
+  unpushed commits, and off a terminal it refuses such a box with exit 2.
+  `min box prune` removes every stopped or exited box across every project.
+  It keeps and names a box that holds such work or that it cannot check,
+  and `--force` removes those too. `--dry-run` previews and `-y` skips the
+  question.
 - `min host stop <HOST>` stops every running box on a host, then its daemon.
   The boxes stay. `min host list` names the hosts. `--force` on a VM host can
   lose data not yet written inside the VM.

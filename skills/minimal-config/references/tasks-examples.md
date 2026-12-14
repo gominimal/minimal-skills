@@ -56,6 +56,11 @@ path = "coverage/report.html"  # min copies it to the project at task end.
 
 User policy: https://minimal.dev/docs/reference/user-policy
 
+The task's box also takes the `env_vars` of `[defaults]`, and the task's
+own value wins. An `inherit` variable there that your shell does not set
+refuses the run. Put a variable meant only for sessions in
+`[defaults.session]`.
+
 `min task run` uploads a copy of the project to `/workbench` in the task's
 box. A file the task writes stays in the box unless `file_exports` names
 it. `patches` copies nothing from the host under `min task run`. A `~/`
@@ -78,8 +83,10 @@ exec = ["cargo", "test", "--offline"]
 network.mode = "none"                    # This task's box gets no network.
 ```
 
-A task with no `mode` runs in `host_ip`. On a VM-backed host, every macOS
-host included, `min task run` refuses `own_ip`.
+A task with no `mode` in its own table or in `[defaults]` runs in
+`host_ip`. On a VM-backed host, every macOS
+host included, `min task run` refuses `own_ip` for a box with no written
+name. Run it with `--name <name>`, or set the task's `[box] name`.
 
 ## Interactive shells and TUIs
 

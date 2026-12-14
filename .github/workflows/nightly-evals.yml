@@ -131,10 +131,14 @@ jobs:
       - name: Teardown Minimal (best effort)
         # Remove every box of every project, then stop the hosts. A box in
         # `min box list --all --json` may have a null id, so fall back to its
-        # name. `min host stop` exits 0 for a host that is not running. The
-        # host names are the first hosts of the local and local-minvmd
-        # providers, plus any host a box reported. The same verbs are in the
-        # min reference on main, so this holds on the nightly binary too.
+        # name. `--force` also skips the check that refuses a box holding
+        # commits no remote has. `min box rm --force` refuses a box that is
+        # still being created, and the forced host stop below ends that box
+        # with its daemon. `min host stop` exits 0 for a host that is not
+        # running. The host names are the first hosts of the local and
+        # local-minvmd providers, plus any host a box reported. The same verbs
+        # are in the min reference on main, so this holds on the nightly
+        # binary too.
         if: always()
         shell: bash
         run: |
