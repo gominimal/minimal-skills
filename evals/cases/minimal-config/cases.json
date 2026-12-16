@@ -47,14 +47,14 @@
         "name": "workspace_file_matches",
         "args": {
           "path": "minimal.toml",
-          "pattern": "^\\[defaults(?:\\.session)?\\](?:(?!^\\[)[\\s\\S])*?ripgrep"
+          "pattern": "^[ \\t]*\\[defaults(?:\\.session)?\\](?:(?!^[ \\t]*\\[)[\\s\\S])*?ripgrep"
         }
       },
       {
         "name": "workspace_file_matches",
         "args": {
           "path": "minimal.toml",
-          "pattern": "^\\[defaults(?:\\.session)?\\](?:(?!^\\[)[\\s\\S])*?\\\"jq\\\""
+          "pattern": "^[ \\t]*\\[defaults(?:\\.session)?\\](?:(?!^[ \\t]*\\[)[\\s\\S])*?\\\"jq\\\""
         }
       },
       "mip_check_suggested",
