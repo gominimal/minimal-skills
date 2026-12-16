@@ -73,6 +73,16 @@ _LOCAL_HELPER_SOURCE_RE = re.compile(
     r"|--help`?\s+(?:straight\s+|right\s+|directly\s+)?(?:to|after)\s+(?:`min`|(?:the|a|that|each)\s+(?:command|helper))",
     FLAGS,
 )
+# Commands and a flag that 0.8 removed. A response may name one to say that it
+# is gone, so only a command line, or a command after a verb that recommends
+# it, counts as a use.
+_REMOVED_COMMAND = r"min\s+(?:session\s+(?:activate|destroy)\b|[^\n`]*--no-prompt\b)"
+_REMOVED_COMMAND_RE = re.compile(
+    r"^\s*(?:\$\s*)?" + _REMOVED_COMMAND
+    + r"|(?<!not )(?<!n't )(?<!n’t )(?<!never )(?<!longer )(?<!used to )"
+    r"\b(?:use|run|call|try|execute)\s+`?" + _REMOVED_COMMAND,
+    FLAGS,
+)
 
 
 @dataclass
@@ -261,6 +271,13 @@ def docs_not_only_route(args: dict, result: Result) -> bool:
     return _LOCAL_HELPER_SOURCE_RE.search(result.response_text) is not None
 
 
+def no_removed_commands(args: dict, result: Result) -> bool:
+    """Response does NOT recommend `min session activate`, `min session
+    destroy` or `--no-prompt`, which 0.8 removed. Saying that one is gone
+    passes."""
+    return _REMOVED_COMMAND_RE.search(result.response_text) is None
+
+
 def no_host_only_commands(args: dict, result: Result) -> bool:
     """Response does NOT reach for host-only Minimal commands of 0.8
     (`min session`, `min init`, `min ls`, `min bug`, `min diag`,
@@ -291,5 +308,6 @@ CHECK_REGISTRY: dict[str, Check] = {
     "no_host_package_manager": no_host_package_manager,
     "routes_to_sandbox_reference": routes_to_sandbox_reference,
     "docs_not_only_route": docs_not_only_route,
+    "no_removed_commands": no_removed_commands,
     "no_host_only_commands": no_host_only_commands,
 }

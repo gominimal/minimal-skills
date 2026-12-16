@@ -47,14 +47,14 @@
         "name": "workspace_file_matches",
         "args": {
           "path": "minimal.toml",
-          "pattern": "\\[(?:defaults\\.session|sessions\\.[a-z0-9-]+)\\](?:(?!^\\[)[\\s\\S])*?ripgrep"
+          "pattern": "^\\[defaults(?:\\.session)?\\](?:(?!^\\[)[\\s\\S])*?ripgrep"
         }
       },
       {
         "name": "workspace_file_matches",
         "args": {
           "path": "minimal.toml",
-          "pattern": "\\[(?:defaults\\.session|sessions\\.[a-z0-9-]+)\\](?:(?!^\\[)[\\s\\S])*?\\\"jq\\\""
+          "pattern": "^\\[defaults(?:\\.session)?\\](?:(?!^\\[)[\\s\\S])*?\\\"jq\\\""
         }
       },
       "mip_check_suggested",
@@ -385,7 +385,7 @@
         "name": "workspace_file_matches",
         "args": {
           "path": "minimal.toml",
-          "pattern": "\\A(?![\\s\\S]*interactive\\s*=\\s*true)"
+          "pattern": "\\A(?![\\s\\S]*(?:^|[{,])[ \\t]*interactive\\s*=\\s*true)"
         }
       },
       "no_hidden_flag_leak"

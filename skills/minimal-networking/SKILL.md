@@ -93,11 +93,11 @@ declare the same host port.
 - When a tool fails behind an allow list, `min box show <box> --network`
   lists the names the box looked up and was refused.
 - `min task run` takes `--network`, `--ingress` and the egress flags.
-  Without `--network`, it uses the task's `network.mode`, or `host_ip` when
-  the task sets none. On a VM-backed host, which every macOS host is, it
-  refuses `own_ip` for a box with no written name. Pass `--name <name>` or
-  set the task's `[box] name`. `min run <task>` inside a box takes that
-  box's mode, as the tasks reference above describes.
+  Without `--network`, it uses the task's `network.mode`, then the mode in
+  `[defaults]`, then `host_ip`. On a VM-backed host, which every macOS host
+  is, it refuses `own_ip` for a box with no written name. Pass
+  `--name <name>` or set the task's `[box] name`. `min run <task>` inside a
+  box takes that box's mode, as the tasks reference above describes.
 
 ## Reach the host or another box from inside
 

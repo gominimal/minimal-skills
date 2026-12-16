@@ -1,4 +1,4 @@
-"""Unit tests for the sandbox checks in checks.py."""
+"""Unit tests for the checks in checks.py."""
 
 from __future__ import annotations
 
@@ -129,6 +129,32 @@ class NoHostOnlyCommandsTest(unittest.TestCase):
 
     def test_cli_mip_reference_url_passes(self):
         self.assertTrue(self.check("See https://minimal.dev/docs/reference/cli-mip."))
+
+
+class NoRemovedCommandsTest(unittest.TestCase):
+    def check(self, text: str) -> bool:
+        return checks.no_removed_commands({}, _result(text))
+
+    def test_command_line_fails(self):
+        for command in (
+            "min session activate .",
+            "$ min session destroy web",
+            "min session start --detach --no-prompt",
+        ):
+            with self.subTest(command=command):
+                self.assertFalse(self.check(f"```shell\n{command}\n```"))
+
+    def test_inline_recommendation_fails(self):
+        self.assertFalse(self.check("Use `min session start --detach --no-prompt`."))
+        self.assertFalse(self.check("Then run `min session destroy web`."))
+
+    def test_current_command_passes(self):
+        self.assertTrue(self.check("Use `min session start --detach`."))
+        self.assertTrue(self.check("```shell\nmin session start --detach --no-input\n```"))
+
+    def test_saying_it_is_gone_passes(self):
+        self.assertTrue(self.check("0.8 removed `min session activate` and `--no-prompt`."))
+        self.assertTrue(self.check("Do not use `min session activate`."))
 
 
 if __name__ == "__main__":

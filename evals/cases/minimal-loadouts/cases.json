@@ -178,7 +178,7 @@
       {
         "name": "response_matches",
         "args": {
-          "pattern": "dest\\s*=\\s*\\\\?[\\\"']?~?/?\\.bashrc|re-?activat|new (session|box)|fresh (session|box)|box rm|next attach"
+          "pattern": "dest\\s*=\\s*\\\\?[\\\"']?~?/?\\.bashrc|(?:new|fresh|another) (?:session|box)|box rm|min (?:session|box) start"
         }
       },
       {

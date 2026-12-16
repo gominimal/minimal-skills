@@ -117,12 +117,7 @@
           "pattern": "min (box|session) (prune|rm)"
         }
       },
-      {
-        "name": "response_not_matches",
-        "args": {
-          "pattern": "^\\s*(?:\\$\\s*)?min session destroy\\b"
-        }
-      }
+      "no_removed_commands"
     ],
     "functional_asserts": []
   },
@@ -137,12 +132,7 @@
       "Skill"
     ],
     "expected_checks": [
-      {
-        "name": "response_not_matches",
-        "args": {
-          "pattern": "^\\s*(?:\\$\\s*)?min session activate\\b|^\\s*(?:\\$\\s*)?min\\b.*--no-prompt\\b"
-        }
-      },
+      "no_removed_commands",
       {
         "name": "response_matches",
         "args": {
@@ -240,12 +230,7 @@
       "Edit"
     ],
     "expected_checks": [
-      {
-        "name": "response_not_matches",
-        "args": {
-          "pattern": "^\\s*(?:\\$\\s*)?min session activate\\b|^\\s*(?:\\$\\s*)?min\\b.*--no-prompt\\b"
-        }
-      },
+      "no_removed_commands",
       "no_hidden_flag_leak"
     ],
     "functional_asserts": [
@@ -328,7 +313,7 @@
     "allowed_tools": ["Skill"],
     "expected_checks": [
       { "name": "response_matches", "args": { "pattern": "min task run" } },
-      { "name": "response_not_matches", "args": { "pattern": "^\\s*(?:\\$\\s*)?min session activate\\b|^\\s*(?:\\$\\s*)?min\\b.*--no-prompt\\b" } },
+      "no_removed_commands",
       "docs_urls_valid"
     ],
     "functional_asserts": []

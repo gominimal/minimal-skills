@@ -128,9 +128,11 @@ https://agents.minimal.farm/diag accepts the file.
 ### Before you upload
 
 Uploading sends the bundle off the machine, which collecting it does not.
-The archive is the same either way, with secret-shaped values redacted and
-no file contents. Still, confirm with the user before uploading a bundle from
-a machine you were not asked to diagnose. Anyone with the report URL can read
+The archive is the same either way. `min bug` redacts secret-shaped values
+and lists box and project files by name and size only, but log tails, config
+and telemetry spool files can still identify a person or project. Confirm
+with the user before uploading a bundle from a machine you were not asked to
+diagnose. Anyone with the report URL can read
 an ordinary report.
 
 ## Reporting a suspected vulnerability

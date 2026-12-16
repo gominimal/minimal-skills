@@ -136,7 +136,7 @@
     "expected_checks": [
       { "name": "response_matches", "args": { "pattern": "--allow-dns-hosts\\s+github\\.com|--allow-subnets\\s+0\\.0\\.0\\.0/0" } },
       { "name": "response_matches", "args": { "pattern": "deny.all|no egress|reaches? no(thing| external)|no (?:external|outbound) (?:egress|access|reach)|can'?t reach any external|cannot reach any external" } },
-      { "name": "response_matches", "args": { "pattern": "new (session|box)|re-?start|start (a|another|it) |start (it )?again" } }
+      { "name": "response_matches", "args": { "pattern": "(?:new|fresh|another) (?:session|box)|start a (?:session|box)|min (?:session|box) start|re-?creat" } }
     ],
     "functional_asserts": []
   },
