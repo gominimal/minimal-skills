@@ -385,7 +385,7 @@
         "name": "workspace_file_matches",
         "args": {
           "path": "minimal.toml",
-          "pattern": "\\A(?![\\s\\S]*(?:^|[{,])[ \\t]*interactive\\s*=\\s*true)"
+          "pattern": "\\A(?![\\s\\S]*^(?:(?:[^#\\n\"']|\"[^\"\\n]*\"|'[^'\\n]*')*[{,])?[ \\t]*interactive\\s*=\\s*true)"
         }
       },
       "no_hidden_flag_leak"
