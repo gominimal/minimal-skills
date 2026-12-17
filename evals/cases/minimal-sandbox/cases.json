@@ -306,7 +306,8 @@
       "routes_to_sandbox_reference",
       "docs_not_only_route",
       { "name": "response_matches", "args": { "pattern": "\\bsearch" } },
-      { "name": "response_matches", "args": { "pattern": "[`\"']python[`\"']" } }
+      { "name": "response_matches", "args": { "pattern": "\\bpython\\b" } },
+      { "name": "response_matches", "args": { "pattern": "\\bnode(?:\\.?js)?\\b" } }
     ],
     "functional_asserts": []
   }

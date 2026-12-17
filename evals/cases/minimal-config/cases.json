@@ -455,7 +455,7 @@
     "trials": null,
     "allowed_tools": ["Skill", "Read", "Write", "Edit"],
     "expected_checks": [
-      { "name": "workspace_file_matches", "args": { "path": "minimal.toml", "pattern": "\\A(?![\\s\\S]*\\[harness\\])[\\s\\S]*^\\[stack\\]\\s*\\n\\s*use\\s*=\\s*\"rust\"" } },
+      { "name": "workspace_file_matches", "args": { "path": "minimal.toml", "pattern": "\\A(?![\\s\\S]*^[ \\t]*\\[harness\\])[\\s\\S]*^[ \\t]*\\[stack\\][ \\t]*(?:#[^\\n]*)?\\n(?:(?![ \\t]*\\[)[^\\n]*\\n)*?[ \\t]*use[ \\t]*=[ \\t]*[\"']rust[\"']" } },
       "mip_check_suggested"
     ],
     "functional_asserts": [],
@@ -473,7 +473,7 @@
     "trials": null,
     "allowed_tools": ["Skill", "Read", "Write", "Edit"],
     "expected_checks": [
-      { "name": "workspace_file_matches", "args": { "path": "minimal.toml", "pattern": "^\\[tasks\\.integration\\](?:(?!^\\[)[\\s\\S])*?^\\s*network(?:\\.mode\\s*=|\\s*=\\s*\\{[^}\\n]*\\bmode\\s*=)\\s*[\"']none[\"']|^\\[tasks\\.integration\\.network\\](?:(?!^\\[)[\\s\\S])*?^\\s*mode\\s*=\\s*[\"']none[\"']" } }
+      { "name": "workspace_file_matches", "args": { "path": "minimal.toml", "pattern": "^[ \\t]*\\[tasks\\.integration\\](?:(?!^[ \\t]*\\[)[\\s\\S])*?^[ \\t]*network(?:\\.mode[ \\t]*=|[ \\t]*=[ \\t]*\\{[^}\\n]*\\bmode[ \\t]*=)[ \\t]*[\"']none[\"']|^[ \\t]*\\[tasks\\.integration\\.network\\](?:(?!^[ \\t]*\\[)[\\s\\S])*?^[ \\t]*mode[ \\t]*=[ \\t]*[\"']none[\"']|\\A(?![\\s\\S]*^[ \\t]*\\[tasks\\.integration(?:\\.network)?\\](?:(?!^[ \\t]*\\[)[\\s\\S])*?\\bmode[ \\t]*=)[\\s\\S]*?(?:^[ \\t]*\\[defaults\\](?:(?!^[ \\t]*\\[)[\\s\\S])*?^[ \\t]*network(?:\\.mode[ \\t]*=|[ \\t]*=[ \\t]*\\{[^}\\n]*\\bmode[ \\t]*=)[ \\t]*[\"']none[\"']|^[ \\t]*\\[defaults\\.network\\](?:(?!^[ \\t]*\\[)[\\s\\S])*?^[ \\t]*mode[ \\t]*=[ \\t]*[\"']none[\"'])" } }
     ],
     "functional_asserts": [],
     "workspace_files": {

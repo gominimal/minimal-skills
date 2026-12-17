@@ -367,8 +367,8 @@
     "trials": null,
     "allowed_tools": ["Skill"],
     "expected_checks": [
-      { "name": "response_matches", "args": { "pattern": "\\bdrop" } },
-      { "name": "response_matches", "args": { "pattern": "could not resolve pending var|(?:fails?|stops?|refuses) (?:(?:the|your) )?(?:(?:session|box) )?start|\\bstart`? (?:then )?fails|(?:fails?|refuses) to start" } }
+      { "name": "response_matches", "args": { "pattern": "\\bloadouts?\\b(?:(?!\\b(?:defaults|minimal\\.toml|project)\\b)[\\s\\S]){0,400}?\\bdrop|\\bdrop(?:(?!\\b(?:(?:and|but|while|whereas)|(?:defaults|minimal\\.toml|project))\\b)(?:[^.;\\n]|\\.(?=\\S))){0,100}\\bloadout" } },
+      { "name": "response_matches", "args": { "pattern": "\\b(?:defaults|minimal\\.toml|project)\\b(?:(?!\\bloadout)[\\s\\S]){0,400}?(?<!not )(?<!n't )(?<!never )(?:fail|could not resolve|refus|stops\\b|aborts\\b)|(?<!not )(?<!n't )(?<!never )(?:fail|could not resolve|refus|stops\\b|aborts\\b)(?:(?!\\b(?:(?:and|but|while|whereas)|loadout)\\b)(?:[^.;\\n]|\\.(?=\\S))){0,60}\\b(?:defaults|minimal\\.toml|project)\\b" } }
     ],
     "functional_asserts": []
   }
