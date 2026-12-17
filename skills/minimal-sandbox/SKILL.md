@@ -75,6 +75,16 @@ checkout, then `git fetch <remote>`.
   and no escalation path. Install through the helper instead.
 - Package names often differ from other ecosystems: `python` not `python3`,
   `node` not `nodejs`, `jdk` not `java`. Search before installing.
+- Search the registry before installing a tool by any other means. That
+  includes a `pip` or `npm` install into a project or scratch directory,
+  which works in here and is still the wrong first step. A version pinned
+  in a project's manifest is not a reason to skip the search when the tool
+  is only needed to read or inspect something. Use `pip` or `npm` when the
+  registry has no package, and say that it had none. The rule is about
+  tools you run. A library the project declares in its own manifest is
+  still installed by the project's package manager, at the version the
+  manifest names, and so is a tool when the build needs that exact version
+  and the registry has a different one.
 - Installing a package and *recording* it are different actions, and a bare
   install does not record the same thing in a session as in a task sandbox.
   Where the helper has help for the command, it says what each flag records.
@@ -104,8 +114,12 @@ The helper's output does not cover this. Treat this list as the record:
 - The attach shell is `bash --noprofile --rcfile <daemon rc> -i`. If the
   session was composed with `SHELL` naming an installed known shell, such as
   fish, attach opens that shell instead. Read `$SHELL` before assuming bash.
+  If the session's entry sets a command such as `exec`, the box runs that
+  command on its terminal in place of the shell, and `SHELL` does not change
+  it. From 0.8 the box starts its shell once, and later attaches reuse it.
   The attach bash is a non-login shell whose rc sources `~/.bashrc`, so a
-  `~/.bashrc` edit applies from the next attach. It never reads `~/.profile`
+  `~/.bashrc` edit applies to the next shell the box starts, not to the one
+  already running. It never reads `~/.profile`
   or `~/.bash_profile`. Your tool calls run in a non-interactive bash, which
   reads no rc file and reads only `$BASH_ENV`, when it is set. Export what a
   command needs in that same command. Shell personalization that should

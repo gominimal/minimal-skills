@@ -118,7 +118,7 @@ Handling of the text:
   (`frame.rs:147-149`).
 - Maki enforces no length limit in its source at this tag (searched
   `src/cli.rs` and `frame.rs`). The practical limit is the operating system's
-  per-argument cap. `primer.md` is 1069 bytes.
+  per-argument cap. `primer.md` is about 1.5 kB.
 
 ## Skills
 

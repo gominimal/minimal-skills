@@ -59,7 +59,7 @@ The package needs no wrapper flag and no `config.toml` key.
 | Codex spills hook `additionalContext` over about 2,500 tokens to a file and replaces it with a preview. A hook can override the limit with `additionalContextLimit`. | `codex-rs/hooks/src/output_spill.rs` 10-22; `codex-rs/protocol/src/hooks.rs` 168-177 |
 | Codex runs hook commands through `$SHELL -c` and falls back to `/bin/sh`. | `codex-rs/hooks/src/engine/command_runner.rs` 542-548 |
 
-The primer is 1,069 bytes, roughly 270 tokens, well under the limit.
+The primer is about 1.5 kB, roughly 370 tokens, well under the limit.
 
 ## Not supported at this version
 
