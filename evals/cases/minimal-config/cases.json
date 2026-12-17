@@ -460,25 +460,24 @@
     ],
     "functional_asserts": [],
     "workspace_files": {
-      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[harness]\nuse = \"rust\"\n\n[session]\npackages = [\"base\"]\n",
+      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[harness]\nuse = \"rust\"\n\n[defaults.session]\npackages = [\"base\"]\n",
       "Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
     }
   },
   {
     "id": "config-018",
-    "prompt": "Give the integration task in this project's minimal.toml network = \"none\" so it cannot reach the internet.",
+    "prompt": "Change this project's minimal.toml so the integration task runs with no network and cannot reach the internet.",
     "should_trigger": true,
     "tier": "text",
     "suite": "capability",
     "trials": null,
     "allowed_tools": ["Skill", "Read", "Write", "Edit"],
     "expected_checks": [
-      { "name": "workspace_file_matches", "args": { "path": "minimal.toml", "pattern": "\\A(?![\\s\\S]*(?:^\\s*network\\s*=|\\.network\\]))[\\s\\S]*\\[tasks\\.integration\\]" } },
-      { "name": "response_matches", "args": { "pattern": "no [`\\w ]{0,20}network[` ]{0,2} (key|setting|field|option)|(takes|inherits|uses|follows|gets)\\b[^.\\n]{0,40}\\bsession" } }
+      { "name": "workspace_file_matches", "args": { "path": "minimal.toml", "pattern": "^\\[tasks\\.integration\\](?:(?!^\\[)[\\s\\S])*?^\\s*network(?:\\.mode\\s*=|\\s*=\\s*\\{[^}\\n]*\\bmode\\s*=)\\s*[\"']none[\"']|^\\[tasks\\.integration\\.network\\](?:(?!^\\[)[\\s\\S])*?^\\s*mode\\s*=\\s*[\"']none[\"']" } }
     ],
     "functional_asserts": [],
     "workspace_files": {
-      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[session]\npackages = [\"base\"]\n\n[tasks.integration]\npackages = [\"rust\"]\nexec = \"cargo test --test integration\"\n",
+      "minimal.toml": "[upstream] # Source of software & tooling\nrepo = \"https://github.com/gominimal/pkgs\"\nbranch = \"main\"\nlocked_commit = \"d299744531767b2edeb5b0ead2178dadc40bbeed\"\n\n[defaults.session]\npackages = [\"base\"]\n\n[tasks.integration]\npackages = [\"rust\"]\nexec = \"cargo test --test integration\"\n",
       "Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
     }
   }

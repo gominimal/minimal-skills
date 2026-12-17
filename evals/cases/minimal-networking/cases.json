@@ -298,7 +298,7 @@
   },
   {
     "id": "net-024",
-    "prompt": "My minimal session runs with --network own_ip --dynamic-ingress allow --dynamic-range 3000-3999. A dev server inside it starts on port 3005 after activation. Can I reach it from my mac, and at what address?",
+    "prompt": "My minimal session runs with --network own_ip --dynamic-ingress allow --dynamic-range 3000-3999. A dev server inside it starts on port 3005 after the session has started. Can I reach it from my mac, and at what address?",
     "should_trigger": true,
     "tier": "text",
     "suite": "capability",

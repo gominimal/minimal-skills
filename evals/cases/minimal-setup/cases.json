@@ -445,7 +445,7 @@
     "trials": null,
     "allowed_tools": ["Skill"],
     "expected_checks": [
-      { "name": "response_matches", "args": { "pattern": "go\\.minimal\\.dev/stable" } },
+      { "name": "response_matches", "args": { "pattern": "go\\.minimal\\.dev/preview" } },
       { "name": "response_matches", "args": { "pattern": "not a self-update|re-?pins?|locked_commit|\\[upstream\\]" } }
     ],
     "functional_asserts": []

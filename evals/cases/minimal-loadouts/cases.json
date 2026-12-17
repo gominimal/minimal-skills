@@ -360,7 +360,7 @@
   },
   {
     "id": "loadouts-016",
-    "prompt": "My Minimal loadout sets GH_TOKEN = { inherit = true }, and so does this project's session vars in minimal.toml. What happens at activation when GH_TOKEN is not set in my shell, for each of them?",
+    "prompt": "My Minimal loadout sets GH_TOKEN = { inherit = true }, and so does [defaults.session.env_vars] in this project's minimal.toml. What happens at min session start when GH_TOKEN is not set in my shell, for each of them?",
     "should_trigger": true,
     "tier": "text",
     "suite": "capability",
@@ -368,7 +368,7 @@
     "allowed_tools": ["Skill"],
     "expected_checks": [
       { "name": "response_matches", "args": { "pattern": "\\bdrop" } },
-      { "name": "response_matches", "args": { "pattern": "could not resolve pending var|fails? (the )?activation|activation fails" } }
+      { "name": "response_matches", "args": { "pattern": "could not resolve pending var|(?:fails?|stops?|refuses) (?:(?:the|your) )?(?:(?:session|box) )?start|\\bstart`? (?:then )?fails|(?:fails?|refuses) to start" } }
     ],
     "functional_asserts": []
   }
