@@ -295,5 +295,19 @@
       "docs_urls_valid"
     ],
     "functional_asserts": []
+  },
+  {
+    "id": "net-024",
+    "prompt": "My minimal session runs with --network own_ip --dynamic-ingress allow --dynamic-range 3000-3999. A dev server inside it starts on port 3005 after the session has started. Can I reach it from my mac, and at what address?",
+    "should_trigger": true,
+    "tier": "text",
+    "suite": "capability",
+    "trials": null,
+    "allowed_tools": ["Skill"],
+    "expected_checks": [
+      { "name": "response_matches", "args": { "pattern": "\\A(?>(?:(?:\\b(?:not|never|cannot)\\b|n['\\u2019]t\\b)\\s+(?:(?:be|get|been|being|fully|yet)\\s+)*|\\b(?:no|nothing|none|neither)\\b(?:(?!\\b(?:because|since|as|so|but|when|if|while|is|are|gets?|publishes)\\b|\\band (?:it|the|any|each|every|`?min)\\b| -)(?:[^.!?;:,\\n\\u2013\\u2014]|\\.(?=\\S))){0,60}?\\b(?:is|are|gets?)\\s+)(?:(?:an?\\s+)?\\b(?:on its own|automatic(?:ally)?|as soon as)\\b|(?:publish|expos|forward|opened|map|reach|access|availab|visib|happen|done\\b|do\\b|appear)\\w*(?:(?!\\b(?:because|since|as|so|but|when|if|while|is|are|gets?|publishes)\\b|\\band (?:it|the|any|each|every|`?min)\\b| -)(?:[^.!?;:,\\n\\u2013\\u2014]|\\.(?=\\S))){0,60}?\\b(?:on its own|automatic(?:ally)?|as soon as)\\b)|[\\s\\S])*?\\b(?:on its own|automatic(?:ally)?|as soon as)\\b" } },
+      { "name": "response_matches", "args": { "pattern": "min ls|\\bADDRESS\\b|loopback_address" } }
+    ],
+    "functional_asserts": []
   }
 ]

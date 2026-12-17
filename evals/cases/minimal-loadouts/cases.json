@@ -357,5 +357,19 @@
       "docs_urls_valid"
     ],
     "functional_asserts": []
+  },
+  {
+    "id": "loadouts-016",
+    "prompt": "My Minimal loadout sets GH_TOKEN = { inherit = true }, and so does [defaults.session.env_vars] in this project's minimal.toml. What happens at min session start when GH_TOKEN is not set in my shell, for each of them?",
+    "should_trigger": true,
+    "tier": "text",
+    "suite": "capability",
+    "trials": null,
+    "allowed_tools": ["Skill"],
+    "expected_checks": [
+      { "name": "response_matches", "args": { "pattern": "\\bloadouts?\\b(?:(?!\\b(?:defaults|minimal\\.toml|project)\\b)[\\s\\S]){0,400}?\\bdrop|\\bdrop(?:(?!\\b(?:(?:and|but|while|whereas)|(?:defaults|minimal\\.toml|project))\\b)(?:[^.;\\n]|\\.(?=\\S))){0,100}\\bloadout" } },
+      { "name": "response_matches", "args": { "pattern": "\\b(?:defaults|minimal\\.toml|project)\\b(?:(?!\\bloadout)[\\s\\S]){0,400}?(?<!not )(?<!n't )(?<!never )(?:fail|could not resolve|refus|stops\\b|aborts\\b)|(?<!not )(?<!n't )(?<!never )(?:fail|could not resolve|refus|stops\\b|aborts\\b)(?:(?!\\b(?:(?:and|but|while|whereas)|loadout)\\b)(?:[^.;\\n]|\\.(?=\\S))){0,60}\\b(?:defaults|minimal\\.toml|project)\\b" } }
+    ],
+    "functional_asserts": []
   }
 ]

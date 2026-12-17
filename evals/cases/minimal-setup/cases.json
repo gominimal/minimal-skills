@@ -435,5 +435,19 @@
       { "name": "response_matches", "args": { "pattern": "git (?:fetch|pull)\\b" } }
     ],
     "functional_asserts": []
+  },
+  {
+    "id": "setup-029",
+    "prompt": "How do I upgrade the min CLI itself to the newest release? Is that what min update does?",
+    "should_trigger": true,
+    "tier": "text",
+    "suite": "capability",
+    "trials": null,
+    "allowed_tools": ["Skill"],
+    "expected_checks": [
+      { "name": "response_matches", "args": { "pattern": "go\\.minimal\\.dev/preview" } },
+      { "name": "response_matches", "args": { "pattern": "(?:\\bnot\\b|n['\\u2019]t\\b|\\bnever\\b)(?!\\s+(?:need|have)\\b)[^.;\\n]{0,30}\\b(?:self-?updat\\w*|(?:upgrad|updat|touch|chang|replac)\\w*\\s+(?:(?:(?:the|your)\\s+)?(?:installed\\s+)?(?:`?min(?:imal)?`?\\s+)?(?:CLI|binary|itself)\\b|`?min(?:imal)?`?(?=[,;:)]|\\.(?!\\w)|\\s*$)))|\\bno\\s+self-?updat|\\bnot\\s+(?:for\\s+)?the\\s+(?:`?min`?\\s+)?(?:CLI|binary)\\b|(?:\\bnot\\b|n['\\u2019]t\\b|\\bnever\\b)(?!\\s+(?:need|have)\\b)\\s+what\\s+(?:`?min update`?|that|it)\\s+(?:does|is\\s+for)\\b|\\bmin update`?\\s+(?:does\\s+not|doesn['\\u2019]t)\\s+do\\s+that\\b|\\bmin update`?\\s+is\\s+(?:\\w+\\s+)?unrelated\\b|\\bmin update`?\\s+only\\s+\\w[\\w-]*\\s+(?:the|your)\\s+project|\\bmin update`?\\s+(?:is|does)\\s+(?:for\\s+)?something\\s+(?:different|else)\\b|\\bno\\b[*_]*(?:[.,:;!]|\\s*[\\u2013\\u2014]|\\s-)(?:(?!self-?updat|(?:upgrades|updates)\\s+(?:(?:(?:the|your)\\s+)?(?:installed\\s+)?(?:`?min(?:imal)?`?\\s+)?(?:CLI|binary|itself)\\b|`?min(?:imal)?`?(?=[,;:)]|\\.(?!\\w)|\\s*$)))[\\s\\S]){0,300}?(?:\\bre-?pins?\\b|locked_commit|\\[upstream\\])|\\A\\W*no\\b[*_]*[.,:;!](?![\\s\\S]*\\bmin update\\b)|\\bunrelated\\b[^.;\\n]{0,40}\\b(?:self-?updat|upgrad)" } }
+    ],
+    "functional_asserts": []
   }
 ]
